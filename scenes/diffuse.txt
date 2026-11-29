@@ -1,0 +1,26 @@
+pathtracer-scene 1
+# Scene B: pure diffuse. A closed white box (open toward the camera) lit by one small light.
+# Every surface is rough white plastic: no transmission, no metal, no subsurface scattering.
+# Paths are short and similar to each other, so this is the easiest case for a GPU
+# (little warp divergence). Next event estimation does most of the work.
+
+resolution 720 480
+camera 144 576 172.79999999999998 460.79999999999995 -160 720   # same camera as example.txt
+
+material air   air
+material white whitePlastic
+
+interface wallI white air roughness=1
+
+# box: x 60..660, y 160..520, z -700..200; every normal points into the box
+convex wallI   660 160 200    660 160 -700    60 160 -700    60 160 200    # floor
+convex wallI   60 520 200     60 520 -700     660 520 -700   660 520 200   # ceiling
+convex wallI   660 160 -700   660 520 -700    60 520 -700    60 160 -700   # back wall
+convex wallI   60 160 -700    60 520 -700     60 520 200     60 160 200    # left wall
+convex wallI   660 160 200    660 520 200     660 520 -700   660 160 -700  # right wall
+
+sphere wallI   220 230 -480  70
+sphere wallI   430 205 -320  45
+mesh   wallI   src/static/cube.obj  scale=60  rotate=0,30,0  at=480,220,-560
+
+light  360 470 -420  35  blackbody=6500

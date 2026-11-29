@@ -467,7 +467,7 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
             gl.lutOffset = (int)h_customLuts.size();
             for (int k = 0; k < GPU_LUT_SAMPLES; k++) {
                 Real lambda = (Real)GPU_LUT_MIN_LAMBDA + (Real)k * (Real)GPU_LUT_STEP;
-                h_customLuts.push_back((GpuReal)src->intensity(lambda));
+                h_customLuts.push_back((GpuReal)getLightIntensity(src, lambda));
             }
         }
         h_lights[i] = gl;
@@ -503,6 +503,12 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
     scene->d_interfaces = uploadVector(h_interfaces);
     scene->d_textures = uploadVector(h_textures);
     scene->d_lights = uploadVector(h_lights);
+    // 32 identical per-lane copies (128B = 1 cache line) so each warp lane can
+    // load lightCount from a distinct volatile address into a per-thread R register,
+    // preventing ptxas from promoting lightCount into a warp-uniform register (UR)
+    // across divergent BSSY/BSYNC paths on sm_90.
+    std::vector<int> h_lightCount(32, lightCount);
+    scene->d_lightCount = uploadVector(h_lightCount);
     scene->d_polyVerts3D = uploadVector(h_verts3D);
     scene->d_polyVerts2D = uploadVector(h_verts2D);
     scene->d_customLuts = uploadVector(h_customLuts);
@@ -525,6 +531,7 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
     scene->view.textures = (const GpuTexture *)scene->d_textures;
     scene->view.lights = (const GpuLightSource *)scene->d_lights;
     scene->view.lightCount = lightCount;
+    scene->view.lightCountPtr = (const int *)scene->d_lightCount;
     scene->view.polyVerts3D = (const GpuVec3 *)scene->d_polyVerts3D;
     scene->view.polyVerts2D = (const GpuVec2 *)scene->d_polyVerts2D;
     scene->view.customLuts = (const GpuReal *)scene->d_customLuts;
@@ -556,6 +563,7 @@ void gpuFreeScene(GpuScene *scene) {
     cudaFree(scene->d_interfaces);
     cudaFree(scene->d_textures);
     cudaFree(scene->d_lights);
+    cudaFree(scene->d_lightCount);
     cudaFree(scene->d_polyVerts3D);
     cudaFree(scene->d_polyVerts2D);
     cudaFree(scene->d_customLuts);

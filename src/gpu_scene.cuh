@@ -85,6 +85,7 @@ struct GpuSceneView {
     const GpuTexture *textures;
     const GpuLightSource *lights;
     int lightCount;
+    const int *lightCountPtr;
     const GpuVec3 *polyVerts3D;
     const GpuVec2 *polyVerts2D;
     const GpuReal *customLuts;
@@ -109,6 +110,7 @@ struct GpuScene {
     void *d_interfaces;
     void *d_textures;
     void *d_lights;
+    void *d_lightCount;
     void *d_polyVerts3D;
     void *d_polyVerts2D;
     void *d_customLuts;

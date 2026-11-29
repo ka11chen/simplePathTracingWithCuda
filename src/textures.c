@@ -664,16 +664,16 @@ void ptGetTextureStaticTables(const Complex **agEta, int *agCount, const Complex
                               int *auCount, const Complex **cuEta, int *cuCount,
                               const Complex **feEta, int *feCount, const Complex **glassEta,
                               int *glassCount, const Complex **sapphireEC, int *sapphireCount) {
-    *agEta = AgEta;
-    *agCount = AG_LINE_COUNT;
-    *auEta = AuEta;
-    *auCount = AU_LINE_COUNT;
-    *cuEta = CuEta;
-    *cuCount = CU_LINE_COUNT;
-    *feEta = FeEta;
-    *feCount = FE_LINE_COUNT;
-    *glassEta = GlassEta;
-    *glassCount = GLASS_LINE_COUNT;
+    *agEta = Ag.eta;
+    *agCount = Ag.n;
+    *auEta = Au.eta;
+    *auCount = Au.n;
+    *cuEta = Cu.eta;
+    *cuCount = Cu.n;
+    *feEta = Fe.eta;
+    *feCount = Fe.n;
+    *glassEta = Glass.eta;
+    *glassCount = Glass.n;
     *sapphireEC = EC;
     *sapphireCount = SAPPHIRE_LINE_COUNT;
 }

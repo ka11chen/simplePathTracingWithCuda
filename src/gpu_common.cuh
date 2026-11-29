@@ -183,6 +183,7 @@ __device__ __forceinline__ GpuComplex gcAdd(GpuComplex a, GpuComplex b) {
 
 __device__ __forceinline__ GpuComplex gcDiv(GpuComplex a, GpuComplex b) {
     GpuReal deno = b.R * b.R + b.I * b.I;
+    if (deno <= (GpuReal)0.0) return GpuComplex{0, 0};
     return GpuComplex{(a.R * b.R + a.I * b.I) / deno, (a.I * b.R - a.R * b.I) / deno};
 }
 
@@ -232,7 +233,9 @@ struct Pcg32 {
 
     __device__ __forceinline__ GpuReal nextReal() {
 #ifdef GPU_DOUBLE
-        uint64_t r = ((uint64_t)(nextU32() >> 5) << 26) | (uint64_t)(nextU32() >> 6);
+        uint32_t hi = nextU32() >> 5;
+        uint32_t lo = nextU32() >> 6;
+        uint64_t r = ((uint64_t)hi << 26) | (uint64_t)lo;
         return (GpuReal)r * (1.0 / 9007199254740992.0);
 #else
         return (GpuReal)(nextU32() >> 8) * (1.0f / 16777216.0f);

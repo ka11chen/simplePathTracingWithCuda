@@ -15,8 +15,6 @@
         }                                                                                          \
     } while (0)
 
-static __constant__ GpuSceneView g_scene;
-
 struct GpuHit {
     bool collide;
     GpuReal distance;
@@ -71,6 +69,7 @@ __device__ __forceinline__ bool texIsHalfTransparent(const GpuTexture &t) {
 
 __device__ __forceinline__ GpuReal evalCustomRealLut(const GpuReal *luts, int offset,
                                                      GpuReal lambda) {
+    if (luts == nullptr || offset < 0) return (GpuReal)0.0;
     GpuReal t = (lambda - GPU_LUT_MIN_LAMBDA) * ((GpuReal)1.0 / GPU_LUT_STEP);
     if (t <= (GpuReal)0.0) return luts[offset];
     if (t >= (GpuReal)(GPU_LUT_SAMPLES - 1)) return luts[offset + GPU_LUT_SAMPLES - 1];
@@ -81,6 +80,7 @@ __device__ __forceinline__ GpuReal evalCustomRealLut(const GpuReal *luts, int of
 
 __device__ __forceinline__ GpuComplex evalCustomComplexLut(const GpuReal *luts, int offset,
                                                            GpuReal lambda) {
+    if (luts == nullptr || offset < 0) return GpuComplex{0, 0};
     GpuReal t = (lambda - GPU_LUT_MIN_LAMBDA) * ((GpuReal)1.0 / GPU_LUT_STEP);
     if (t <= (GpuReal)0.0) return GpuComplex{luts[offset], luts[offset + 1]};
     if (t >= (GpuReal)(GPU_LUT_SAMPLES - 1)) {
@@ -96,6 +96,7 @@ __device__ __forceinline__ GpuComplex evalCustomComplexLut(const GpuReal *luts, 
 
 __device__ __forceinline__ GpuComplex evalTableRefr(GpuReal lambda, const GpuComplex *eta,
                                                     GpuReal lambdaStep, int lineCount) {
+    if (eta == nullptr || lineCount < 2) return GpuComplex{0, 0};
     if (lambda < (GpuReal)390.0) return GpuComplex{0, 0};
     if (lambda > (GpuReal)390.0 + (GpuReal)lineCount * lambdaStep) return GpuComplex{0, 0};
     int slot = (int)((lambda - (GpuReal)390.0) / lambdaStep);
@@ -106,7 +107,8 @@ __device__ __forceinline__ GpuComplex evalTableRefr(GpuReal lambda, const GpuCom
                       g_lerpInterval(preLambda, nxtLambda, lambda, eta[slot].I, eta[slot + 1].I)};
 }
 
-__device__ __forceinline__ GpuComplex evalRefractiveIndex(const GpuTexture &tex, GpuReal lambda) {
+__device__ __forceinline__ GpuComplex evalRefractiveIndex(const GpuSceneView &scene,
+                                                          const GpuTexture &tex, GpuReal lambda) {
     switch (tex.refrKind) {
     case PT_REFR_AIR:
         return GpuComplex{(GpuReal)1.0, (GpuReal)0.0};
@@ -150,7 +152,7 @@ __device__ __forceinline__ GpuComplex evalRefractiveIndex(const GpuTexture &tex,
     }
     case PT_REFR_SAPPHIRE: {
         GpuComplex eCombined =
-            evalTableRefr(lambda, g_scene.sapphireEC, (GpuReal)10.0, g_scene.sapphireCount);
+            evalTableRefr(lambda, scene.sapphireEC, (GpuReal)10.0, scene.sapphireCount);
         GpuReal l = lambda * (GpuReal)1e-3;
         GpuReal l2 = l * l;
         GpuReal nterm1 = (GpuReal)1.5039759 * l2 / (l2 - (GpuReal)(0.0740288 * 0.0740288));
@@ -163,21 +165,22 @@ __device__ __forceinline__ GpuComplex evalRefractiveIndex(const GpuTexture &tex,
         return GpuComplex{n, k};
     }
     case PT_REFR_SILVER:
-        return evalTableRefr(lambda, g_scene.agEta, (GpuReal)1.0, g_scene.agCount);
+        return evalTableRefr(lambda, scene.agEta, (GpuReal)1.0, scene.agCount);
     case PT_REFR_GOLD:
-        return evalTableRefr(lambda, g_scene.auEta, (GpuReal)10.0, g_scene.auCount);
+        return evalTableRefr(lambda, scene.auEta, (GpuReal)10.0, scene.auCount);
     case PT_REFR_COPPER:
-        return evalTableRefr(lambda, g_scene.cuEta, (GpuReal)10.0, g_scene.cuCount);
+        return evalTableRefr(lambda, scene.cuEta, (GpuReal)10.0, scene.cuCount);
     case PT_REFR_IRON:
-        return evalTableRefr(lambda, g_scene.feEta, (GpuReal)10.0, g_scene.feCount);
+        return evalTableRefr(lambda, scene.feEta, (GpuReal)10.0, scene.feCount);
     case PT_REFR_GLASS:
-        return evalTableRefr(lambda, g_scene.glassEta, (GpuReal)10.0, g_scene.glassCount);
+        return evalTableRefr(lambda, scene.glassEta, (GpuReal)10.0, scene.glassCount);
     default:
-        return evalCustomComplexLut(g_scene.customLuts, tex.refrLutOffset, lambda);
+        return evalCustomComplexLut(scene.customLuts, tex.refrLutOffset, lambda);
     }
 }
 
-__device__ __forceinline__ GpuReal evalBaseColor(const GpuTexture &tex, GpuReal lambda) {
+__device__ __forceinline__ GpuReal evalBaseColor(const GpuSceneView &scene, const GpuTexture &tex,
+                                                 GpuReal lambda) {
     switch (tex.baseKind) {
     case PT_BASE_WHITE:
         return (GpuReal)0.8;
@@ -187,11 +190,12 @@ __device__ __forceinline__ GpuReal evalBaseColor(const GpuTexture &tex, GpuReal 
         return (GpuReal)0.05 +
                (GpuReal)0.75 / ((GpuReal)1.0 + g_exp((GpuReal)(-0.06) * (lambda - (GpuReal)650.0)));
     default:
-        return evalCustomRealLut(g_scene.customLuts, tex.baseLutOffset, lambda);
+        return evalCustomRealLut(scene.customLuts, tex.baseLutOffset, lambda);
     }
 }
 
-__device__ __forceinline__ GpuReal evalSigmaS(const GpuTexture &tex, GpuReal lambda) {
+__device__ __forceinline__ GpuReal evalSigmaS(const GpuSceneView &scene, const GpuTexture &tex,
+                                              GpuReal lambda) {
     switch (tex.sigmaKind) {
     case PT_SIGMA_MARBLE:
         return (GpuReal)0.2;
@@ -210,7 +214,7 @@ __device__ __forceinline__ GpuReal evalSigmaS(const GpuTexture &tex, GpuReal lam
         return (GpuReal)4e-3 * r2 * r2;
     }
     default:
-        return evalCustomRealLut(g_scene.customLuts, tex.sigmaLutOffset, lambda);
+        return evalCustomRealLut(scene.customLuts, tex.sigmaLutOffset, lambda);
     }
 }
 
@@ -252,8 +256,9 @@ __device__ __forceinline__ double devBlackbody(double wavelength, double T) {
     return c1 / (l5 * (exp(exponent) - 1.0));
 }
 
-__device__ __forceinline__ GpuReal evalLightIntensity(int lightIdx, GpuReal wavelength) {
-    const GpuLightSource &ls = g_scene.lights[lightIdx];
+__device__ __forceinline__ GpuReal evalLightIntensity(const GpuSceneView &scene, int lightIdx,
+                                                      GpuReal wavelength) {
+    const GpuLightSource ls = scene.lights[lightIdx];
     switch (ls.lightKind) {
     case PT_LIGHT_TUNGSTEN:
         return (GpuReal)(devBlackbody((double)wavelength, 2800.0) / 215561768139.854309);
@@ -262,20 +267,24 @@ __device__ __forceinline__ GpuReal evalLightIntensity(int lightIdx, GpuReal wave
     case PT_LIGHT_WHITE:
         return (GpuReal)(devBlackbody((double)wavelength, 6500.0) / devBlackbody(555.0, 6500.0));
     default:
-        return evalCustomRealLut(g_scene.customLuts, ls.lutOffset, wavelength);
+        return evalCustomRealLut(scene.customLuts, ls.lutOffset, wavelength);
     }
 }
 
-__device__ __forceinline__ GpuColorXYZ devWavelengthToXYZ(GpuReal wavelength) {
+__device__ __forceinline__ GpuColorXYZ devWavelengthToXYZ(const GpuSceneView &scene,
+                                                          GpuReal wavelength) {
+    if (scene.xyzTable == nullptr || scene.xyzCount <= 0) return GpuColorXYZ{0, 0, 0};
     if (wavelength < (GpuReal)390.0 || wavelength > (GpuReal)(390.0 + 5.0 * 89.0)) {
         return GpuColorXYZ{0, 0, 0};
     }
     int slot = (int)((wavelength - (GpuReal)390.0) / (GpuReal)5.0);
-    if (slot >= 89) return g_scene.xyzTable[89];
+    int lastIdx = scene.xyzCount - 1;
+    if (slot < 0) return GpuColorXYZ{0, 0, 0};
+    if (slot >= lastIdx) return scene.xyzTable[lastIdx];
     GpuReal l1 = (GpuReal)390.0 + (GpuReal)5.0 * (GpuReal)slot;
     GpuReal l2 = l1 + (GpuReal)5.0;
-    const GpuColorXYZ &c1 = g_scene.xyzTable[slot];
-    const GpuColorXYZ &c2 = g_scene.xyzTable[slot + 1];
+    const GpuColorXYZ c1 = scene.xyzTable[slot];
+    const GpuColorXYZ c2 = scene.xyzTable[slot + 1];
     return GpuColorXYZ{g_lerpInterval(l1, l2, wavelength, c1.X, c2.X),
                        g_lerpInterval(l1, l2, wavelength, c1.Y, c2.Y),
                        g_lerpInterval(l1, l2, wavelength, c1.Z, c2.Z)};
@@ -336,6 +345,7 @@ __device__ __forceinline__ bool intersectSphereGeom(GpuVec3 center, GpuReal radi
                                                     GpuReal &tOut, GpuVec3 &nOut) {
     GpuVec3 W = v3Sub(ray.start, center);
     GpuReal a = v3Dot(ray.direction, ray.direction);
+    if (a <= GPU_EPS) return false;
     GpuReal h = v3Dot(ray.direction, W);
     GpuReal c = v3Dot(W, W) - radius * radius;
     GpuReal disc = h * h - a * c;
@@ -364,8 +374,9 @@ __device__ __forceinline__ bool rayXsegmentIntersection(GpuVec2 O, GpuVec2 A, Gp
     return (xplust - O.x) >= (GpuReal)0.0;
 }
 
-__device__ __forceinline__ bool intersectPrim(const GpuPrim &prim, const GpuRay &ray, GpuReal maxT,
-                                              GpuReal &tOut, GpuVec3 &nOut) {
+__device__ __forceinline__ bool intersectPrim(const GpuSceneView &scene, const GpuPrim &prim,
+                                              const GpuRay &ray, GpuReal maxT, GpuReal &tOut,
+                                              GpuVec3 &nOut) {
     if (prim.type == GPU_PRIM_TRIANGLE) {
         GpuVec3 A = v3Sub(prim.b, prim.a);
         GpuVec3 B = v3Sub(prim.c, prim.a);
@@ -388,17 +399,19 @@ __device__ __forceinline__ bool intersectPrim(const GpuPrim &prim, const GpuRay 
     } else if (prim.type == GPU_PRIM_SPHERE) {
         return intersectSphereGeom(prim.a, prim.b.x, ray, maxT, tOut, nOut);
     } else if (prim.type == GPU_PRIM_CONVEX_POLYGON) {
+        if (prim.vertCount < 3 || scene.polyVerts3D == nullptr) return false;
         GpuVec3 N = prim.normal;
         GpuReal NdotD = v3Dot(N, ray.direction);
         if (g_abs(NdotD) < GPU_EPS) return false;
-        GpuVec3 v0 = g_scene.polyVerts3D[prim.vertOffset];
+        GpuVec3 v0 = scene.polyVerts3D[prim.vertOffset];
         GpuReal t = (v3Dot(N, v0) - v3Dot(N, ray.start)) / NdotD;
         if (t <= GPU_T_EPS || t > maxT) return false;
         GpuVec3 P = v3Add(ray.start, v3Mul(t, ray.direction));
-        for (int i = 0; i < prim.vertCount; i++) {
-            GpuVec3 p1 = g_scene.polyVerts3D[prim.vertOffset + i];
-            GpuVec3 p2 =
-                g_scene.polyVerts3D[prim.vertOffset + ((i + 1 == prim.vertCount) ? 0 : i + 1)];
+        const int vCount = prim.vertCount;
+#pragma unroll 1
+        for (int i = 0; i < vCount; i++) {
+            GpuVec3 p1 = scene.polyVerts3D[prim.vertOffset + i];
+            GpuVec3 p2 = scene.polyVerts3D[prim.vertOffset + ((i + 1 == vCount) ? 0 : i + 1)];
             GpuVec3 E = v3Sub(P, p1);
             GpuVec3 E1 = v3Sub(p2, p1);
             if (v3Dot(v3Cross(E1, E), N) < (GpuReal)0.0) return false;
@@ -408,6 +421,7 @@ __device__ __forceinline__ bool intersectPrim(const GpuPrim &prim, const GpuRay 
         return true;
     } else {
         // GPU_PRIM_POLYGON
+        if (prim.vertCount < 3 || scene.polyVerts2D == nullptr) return false;
         GpuVec3 N = prim.normal;
         GpuReal NdotD = v3Dot(N, ray.direction);
         if (g_abs(NdotD) < GPU_EPS) return false;
@@ -417,10 +431,11 @@ __device__ __forceinline__ bool intersectPrim(const GpuPrim &prim, const GpuRay 
         GpuVec3 disp = v3Sub(collidePoint, prim.a);
         GpuVec2 P{v3Dot(disp, prim.b), v3Dot(disp, prim.c)};
         int hits = 0;
-        for (int i = 0; i < prim.vertCount; i++) {
-            GpuVec2 p1 = g_scene.polyVerts2D[prim.vertOffset + i];
-            GpuVec2 p2 =
-                g_scene.polyVerts2D[prim.vertOffset + ((i + 1 == prim.vertCount) ? 0 : i + 1)];
+        const int vCount = prim.vertCount;
+#pragma unroll 1
+        for (int i = 0; i < vCount; i++) {
+            GpuVec2 p1 = scene.polyVerts2D[prim.vertOffset + i];
+            GpuVec2 p2 = scene.polyVerts2D[prim.vertOffset + ((i + 1 == vCount) ? 0 : i + 1)];
             if (rayXsegmentIntersection(P, p1, p2)) hits++;
         }
         if ((hits & 1) == 0) return false;
@@ -430,9 +445,10 @@ __device__ __forceinline__ bool intersectPrim(const GpuPrim &prim, const GpuRay 
     }
 }
 
-__device__ void intersectObjectBlas(int objIdx, const GpuRay &ray, GpuVec3 invDir, GpuReal &bestT,
-                                    GpuHit &bestHit) {
-    int root = g_scene.objects[objIdx].blasRoot;
+__device__ __forceinline__ void intersectObjectBlas(const GpuSceneView &scene, int objIdx,
+                                                    const GpuRay &ray, GpuVec3 invDir,
+                                                    GpuReal &bestT, GpuHit &bestHit) {
+    int root = scene.objects[objIdx].blasRoot;
     if (root < 0) return;
 
     int stack[32];
@@ -440,15 +456,16 @@ __device__ void intersectObjectBlas(int objIdx, const GpuRay &ray, GpuVec3 invDi
     stack[sp++] = root;
 
     while (sp > 0) {
-        const GpuBvhNode &node = g_scene.blasNodes[stack[--sp]];
+        const GpuBvhNode node = scene.blasNodes[stack[--sp]];
         GpuReal nodeTmin;
         if (!intersectAABB(node.bmin, node.bmax, ray.start, invDir, bestT, nodeTmin)) continue;
 
         if (node.primCount > 0) {
+#pragma unroll 1
             for (int i = 0; i < node.primCount; i++) {
                 GpuReal t;
                 GpuVec3 n;
-                if (intersectPrim(g_scene.prims[node.primOffset + i], ray, bestT, t, n)) {
+                if (intersectPrim(scene, scene.prims[node.primOffset + i], ray, bestT, t, n)) {
                     if (t <= bestT) {
                         bestT = t;
                         bestHit.collide = true;
@@ -460,8 +477,8 @@ __device__ void intersectObjectBlas(int objIdx, const GpuRay &ray, GpuVec3 invDi
             }
         } else {
             GpuReal tL, tR;
-            const GpuBvhNode &nL = g_scene.blasNodes[node.left];
-            const GpuBvhNode &nR = g_scene.blasNodes[node.right];
+            const GpuBvhNode nL = scene.blasNodes[node.left];
+            const GpuBvhNode nR = scene.blasNodes[node.right];
             bool hitL = intersectAABB(nL.bmin, nL.bmax, ray.start, invDir, bestT, tL);
             bool hitR = intersectAABB(nR.bmin, nR.bmax, ray.start, invDir, bestT, tR);
             if (hitL && hitR && sp + 2 <= 32) {
@@ -481,8 +498,9 @@ __device__ void intersectObjectBlas(int objIdx, const GpuRay &ray, GpuVec3 invDi
     }
 }
 
-__device__ bool anyHitObjectBlas(int objIdx, const GpuRay &ray, GpuVec3 invDir, GpuReal maxT) {
-    int root = g_scene.objects[objIdx].blasRoot;
+__device__ __forceinline__ bool anyHitObjectBlas(const GpuSceneView &scene, int objIdx,
+                                                 const GpuRay &ray, GpuVec3 invDir, GpuReal maxT) {
+    int root = scene.objects[objIdx].blasRoot;
     if (root < 0) return false;
 
     int stack[32];
@@ -490,15 +508,16 @@ __device__ bool anyHitObjectBlas(int objIdx, const GpuRay &ray, GpuVec3 invDir, 
     stack[sp++] = root;
 
     while (sp > 0) {
-        const GpuBvhNode &node = g_scene.blasNodes[stack[--sp]];
+        const GpuBvhNode node = scene.blasNodes[stack[--sp]];
         GpuReal nodeTmin;
         if (!intersectAABB(node.bmin, node.bmax, ray.start, invDir, maxT, nodeTmin)) continue;
 
         if (node.primCount > 0) {
+#pragma unroll 1
             for (int i = 0; i < node.primCount; i++) {
                 GpuReal t;
                 GpuVec3 n;
-                if (intersectPrim(g_scene.prims[node.primOffset + i], ray, maxT, t, n)) {
+                if (intersectPrim(scene, scene.prims[node.primOffset + i], ray, maxT, t, n)) {
                     return true;
                 }
             }
@@ -510,31 +529,33 @@ __device__ bool anyHitObjectBlas(int objIdx, const GpuRay &ray, GpuVec3 invDir, 
     return false;
 }
 
-__device__ GpuHit intersectSceneObjects(const GpuRay &ray) {
+__device__ __forceinline__ GpuHit intersectSceneObjects(const GpuSceneView &scene,
+                                                        const GpuRay &ray) {
     GpuHit best{false, GPU_INF, GpuVec3{0, 0, 0}, -1};
-    if (g_scene.tlasRoot < 0) return best;
+    if (scene.tlasRoot < 0) return best;
 
     GpuVec3 invDir = safeInvDir(ray.direction);
     GpuReal bestT = GPU_INF;
 
     int stack[32];
     int sp = 0;
-    stack[sp++] = g_scene.tlasRoot;
+    stack[sp++] = scene.tlasRoot;
 
     while (sp > 0) {
-        const GpuBvhNode &node = g_scene.tlasNodes[stack[--sp]];
+        const GpuBvhNode node = scene.tlasNodes[stack[--sp]];
         GpuReal nodeTmin;
         if (!intersectAABB(node.bmin, node.bmax, ray.start, invDir, bestT, nodeTmin)) continue;
 
         if (node.primCount > 0) {
+#pragma unroll 1
             for (int i = 0; i < node.primCount; i++) {
-                int objIdx = g_scene.tlasObjIndices[node.primOffset + i];
-                intersectObjectBlas(objIdx, ray, invDir, bestT, best);
+                int objIdx = scene.tlasObjIndices[node.primOffset + i];
+                intersectObjectBlas(scene, objIdx, ray, invDir, bestT, best);
             }
         } else {
             GpuReal tL, tR;
-            const GpuBvhNode &nL = g_scene.tlasNodes[node.left];
-            const GpuBvhNode &nR = g_scene.tlasNodes[node.right];
+            const GpuBvhNode nL = scene.tlasNodes[node.left];
+            const GpuBvhNode nR = scene.tlasNodes[node.right];
             bool hitL = intersectAABB(nL.bmin, nL.bmax, ray.start, invDir, bestT, tL);
             bool hitR = intersectAABB(nR.bmin, nR.bmax, ray.start, invDir, bestT, tR);
             if (hitL && hitR && sp + 2 <= 32) {
@@ -555,13 +576,18 @@ __device__ GpuHit intersectSceneObjects(const GpuRay &ray) {
     return best;
 }
 
-__device__ GpuLightHit intersectSceneLights(const GpuRay &ray) {
+__device__ __forceinline__ GpuLightHit intersectSceneLights(const GpuSceneView &scene,
+                                                            const GpuRay &ray) {
     GpuLightHit best{false, GPU_INF, GpuVec3{0, 0, 0}, -1};
-    for (int i = 0; i < g_scene.lightCount; i++) {
+    const int nLights = scene.lightCount;
+    const GpuLightSource *lights = scene.lights;
+    if (nLights <= 0 || lights == nullptr) return best;
+#pragma unroll 1
+    for (int i = 0; i < nLights; i++) {
+        GpuLightSource ls = lights[i];
         GpuReal t;
         GpuVec3 n;
-        if (intersectSphereGeom(g_scene.lights[i].center, g_scene.lights[i].radius, ray,
-                                best.distance, t, n)) {
+        if (intersectSphereGeom(ls.center, ls.radius, ray, best.distance, t, n)) {
             if (t <= best.distance) {
                 best.collide = true;
                 best.distance = t;
@@ -573,26 +599,28 @@ __device__ GpuLightHit intersectSceneLights(const GpuRay &ray) {
     return best;
 }
 
-__device__ bool visibilityTest(const GpuRay &shadowRay, GpuReal distance, int targetLightIdx) {
+__device__ __forceinline__ bool visibilityTest(const GpuSceneView &scene, const GpuRay &shadowRay,
+                                               GpuReal distance, int targetLightIdx) {
     GpuReal maxT = distance - GPU_T_EPS;
     if (maxT <= GPU_T_EPS) return true;
 
-    if (g_scene.tlasRoot >= 0) {
+    if (scene.tlasRoot >= 0) {
         GpuVec3 invDir = safeInvDir(shadowRay.direction);
         int stack[32];
         int sp = 0;
-        stack[sp++] = g_scene.tlasRoot;
+        stack[sp++] = scene.tlasRoot;
 
         while (sp > 0) {
-            const GpuBvhNode &node = g_scene.tlasNodes[stack[--sp]];
+            const GpuBvhNode node = scene.tlasNodes[stack[--sp]];
             GpuReal nodeTmin;
             if (!intersectAABB(node.bmin, node.bmax, shadowRay.start, invDir, maxT, nodeTmin)) {
                 continue;
             }
             if (node.primCount > 0) {
+#pragma unroll 1
                 for (int i = 0; i < node.primCount; i++) {
-                    int objIdx = g_scene.tlasObjIndices[node.primOffset + i];
-                    if (anyHitObjectBlas(objIdx, shadowRay, invDir, maxT)) return false;
+                    int objIdx = scene.tlasObjIndices[node.primOffset + i];
+                    if (anyHitObjectBlas(scene, objIdx, shadowRay, invDir, maxT)) return false;
                 }
             } else if (sp + 2 <= 32) {
                 stack[sp++] = node.left;
@@ -601,12 +629,15 @@ __device__ bool visibilityTest(const GpuRay &shadowRay, GpuReal distance, int ta
         }
     }
 
-    for (int i = 0; i < g_scene.lightCount; i++) {
+    const int nLights = scene.lightCount;
+    const GpuLightSource *lights = scene.lights;
+#pragma unroll 1
+    for (int i = 0; i < nLights; i++) {
         if (i == targetLightIdx) continue;
+        GpuLightSource ls = lights[i];
         GpuReal t;
         GpuVec3 n;
-        if (intersectSphereGeom(g_scene.lights[i].center, g_scene.lights[i].radius, shadowRay, maxT,
-                                t, n)) {
+        if (intersectSphereGeom(ls.center, ls.radius, shadowRay, maxT, t, n)) {
             return false;
         }
     }
@@ -762,22 +793,24 @@ __device__ __forceinline__ GpuNextSim sampleRefraction(GpuVec3 N, GpuVec3 v, Gpu
     return nextSimStep(eta * eta, makeRay(nxtStart, l, ray.wavelength));
 }
 
-__device__ __forceinline__ GpuNextSim sampleDiffusion(Pcg32 &rng, GpuVec3 N, GpuReal F,
-                                                      const GpuRay &ray, GpuVec3 collidePoint,
+__device__ __forceinline__ GpuNextSim sampleDiffusion(const GpuSceneView &scene, Pcg32 &rng,
+                                                      GpuVec3 N, GpuReal F, const GpuRay &ray,
+                                                      GpuVec3 collidePoint,
                                                       const GpuTexture &insideTex) {
     GpuVec3 local = sampleCosine(rng);
     GpuVec3 nxtDir = g_toWorld(local, N);
     GpuVec3 nxtStart = fixedNextStart(collidePoint, N, false);
-    GpuReal baseColor = evalBaseColor(insideTex, ray.wavelength);
+    GpuReal baseColor = evalBaseColor(scene, insideTex, ray.wavelength);
     GpuReal scalingFactor = baseColor * ((GpuReal)1.0 - F);
     return nextSimStep(scalingFactor, makeRay(nxtStart, nxtDir, ray.wavelength));
 }
 
-__device__ GpuNextSim sampleSSS(int objIdx, const GpuTexture &scatterTex, GpuComplex n2, Pcg32 &rng,
-                                const GpuRay &curRay) {
+__device__ __forceinline__ GpuNextSim sampleSSS(const GpuSceneView &scene, int objIdx,
+                                                const GpuTexture &scatterTex, GpuComplex n2,
+                                                Pcg32 &rng, const GpuRay &curRay) {
     static constexpr int SSS_MAX_STEPS = 10000000;
     GpuReal lambda = curRay.wavelength;
-    GpuReal sigmaS = evalSigmaS(scatterTex, lambda);
+    GpuReal sigmaS = evalSigmaS(scene, scatterTex, lambda);
     GpuReal k = n2.I;
     GpuReal sigmaA = ((GpuReal)4.0 * GPU_PI * k / lambda) * (GpuReal)1e5;
     GpuReal sigmaT = sigmaA + sigmaS;
@@ -790,7 +823,7 @@ __device__ GpuNextSim sampleSSS(int objIdx, const GpuTexture &scatterTex, GpuCom
         GpuHit hit{false, GPU_INF, GpuVec3{0, 0, 0}, -1};
         GpuReal bestT = GPU_INF;
         GpuVec3 invDir = safeInvDir(ray.direction);
-        intersectObjectBlas(objIdx, ray, invDir, bestT, hit);
+        intersectObjectBlas(scene, objIdx, ray, invDir, bestT, hit);
         GpuReal boundaryDistance = hit.collide ? hit.distance : GPU_INF;
 
         GpuReal xi = g_max(GPU_EPS, rng.nextReal());
@@ -817,27 +850,27 @@ __device__ GpuNextSim sampleSSS(int objIdx, const GpuTexture &scatterTex, GpuCom
     return nextSimFail();
 }
 
-__device__ GpuNextSim sampleBSDF(const GpuHit &hit, GpuReal &extinctionFactor, const GpuRay &ray,
-                                 Pcg32 &rng) {
-    const GpuInterface &iface = g_scene.interfaces[g_scene.objects[hit.objIdx].ifaceIdx];
-    const GpuTexture &inTex = g_scene.textures[iface.inTexIdx];
-    const GpuTexture &outTex = g_scene.textures[iface.outTexIdx];
+__device__ __forceinline__ GpuNextSim sampleBSDF(const GpuSceneView &scene, const GpuHit &hit,
+                                                 GpuReal &extinctionFactor, const GpuRay &ray,
+                                                 Pcg32 &rng) {
+    const GpuInterface iface = scene.interfaces[scene.objects[hit.objIdx].ifaceIdx];
+    const GpuTexture inTex = scene.textures[iface.inTexIdx];
 
     GpuVec3 d = ray.direction;
     GpuVec3 collidePoint = v3Add(ray.start, v3Mul(hit.distance, d));
     GpuVec3 N = hit.normal;
 
     bool hitFromInside = v3Dot(N, d) > (GpuReal)0.0;
-    const GpuTexture *curTexPtr = hitFromInside ? &inTex : &outTex;
-    const GpuTexture *nxtTexPtr = hitFromInside ? &outTex : &inTex;
+    const GpuTexture curTex = scene.textures[hitFromInside ? iface.inTexIdx : iface.outTexIdx];
+    const GpuTexture nxtTex = scene.textures[hitFromInside ? iface.outTexIdx : iface.inTexIdx];
     if (hitFromInside) N = v3Neg(N);
 
-    GpuComplex n1 = evalRefractiveIndex(*curTexPtr, ray.wavelength);
-    GpuComplex n2 = evalRefractiveIndex(*nxtTexPtr, ray.wavelength);
-    bool isCurrentHalfTransparent = texIsHalfTransparent(*curTexPtr);
-    bool isNextHalfTransparent = texIsHalfTransparent(*nxtTexPtr);
-    bool isNextFullyTransparent = texIsFullyTransparent(*nxtTexPtr);
-    bool isNextMetallic = texIsMetallic(*nxtTexPtr);
+    GpuComplex n1 = evalRefractiveIndex(scene, curTex, ray.wavelength);
+    GpuComplex n2 = evalRefractiveIndex(scene, nxtTex, ray.wavelength);
+    bool isCurrentHalfTransparent = texIsHalfTransparent(curTex);
+    bool isNextHalfTransparent = texIsHalfTransparent(nxtTex);
+    bool isNextFullyTransparent = texIsFullyTransparent(nxtTex);
+    bool isNextMetallic = texIsMetallic(nxtTex);
 
     GpuVec3 v = v3Neg(d);
     GpuReal roughness = iface.roughness;
@@ -873,7 +906,7 @@ __device__ GpuNextSim sampleBSDF(const GpuHit &hit, GpuReal &extinctionFactor, c
             }
             scalingFactor *= nxt.scalingFactor / ((GpuReal)1.0 - F);
         } else {
-            nxt = sampleDiffusion(rng, N, F, ray, collidePoint, inTex);
+            nxt = sampleDiffusion(scene, rng, N, F, ray, collidePoint, inTex);
             scalingFactor *= nxt.scalingFactor / ((GpuReal)1.0 - F);
         }
     }
@@ -886,8 +919,8 @@ __device__ GpuNextSim sampleBSDF(const GpuHit &hit, GpuReal &extinctionFactor, c
 
     bool halfTransparent = transmission ? isNextHalfTransparent : isCurrentHalfTransparent;
     if (halfTransparent) {
-        const GpuTexture &scatterTex = transmission ? *nxtTexPtr : *curTexPtr;
-        nxt = sampleSSS(hit.objIdx, scatterTex, IOR, rng, nxt.nxtRay);
+        const GpuTexture scatterTex = transmission ? nxtTex : curTex;
+        nxt = sampleSSS(scene, hit.objIdx, scatterTex, IOR, rng, nxt.nxtRay);
         if (nxt.scalingFactor == (GpuReal)0.0) return nextSimFail();
         scalingFactor *= nxt.scalingFactor;
     }
@@ -922,12 +955,13 @@ __device__ __forceinline__ int distinguishReflectionOrRefraction(GpuVec3 l, GpuV
     return 0;
 }
 
-__device__ GpuReal evalBSDF(GpuComplex n1, GpuComplex n2, GpuVec3 l, GpuVec3 v, GpuVec3 N, GpuReal alpha,
-                            int objIdx, GpuReal lambda, bool transmission) {
+__device__ __forceinline__ GpuReal evalBSDF(const GpuSceneView &scene, GpuComplex n1, GpuComplex n2,
+                                            GpuVec3 l, GpuVec3 v, GpuVec3 N, GpuReal alpha,
+                                            int objIdx, GpuReal lambda, bool transmission) {
     if (g_abs(n1.R - n2.R) < GPU_EPS) return (GpuReal)0.0;
 
-    const GpuInterface &iface = g_scene.interfaces[g_scene.objects[objIdx].ifaceIdx];
-    const GpuTexture &inTex = g_scene.textures[iface.inTexIdx];
+    const GpuInterface iface = scene.interfaces[scene.objects[objIdx].ifaceIdx];
+    const GpuTexture inTex = scene.textures[iface.inTexIdx];
     bool metallic = texIsMetallic(inTex);
     bool transparent = texIsTransparent(inTex);
 
@@ -969,22 +1003,23 @@ __device__ GpuReal evalBSDF(GpuComplex n1, GpuComplex n2, GpuVec3 l, GpuVec3 v, 
 
     GpuReal BRDF = D * F * G / g_abs((GpuReal)4.0 * NdotL * NdotV);
     if (!metallic && !transparent) {
-        GpuReal diffusion = evalBaseColor(inTex, lambda) / GPU_PI;
+        GpuReal diffusion = evalBaseColor(scene, inTex, lambda) / GPU_PI;
         return BRDF + diffusion * ((GpuReal)1.0 - F);
     }
     return BRDF;
 }
 
-__device__ GpuReal evalPBSDF(GpuComplex n1, GpuComplex n2, int objIdx, GpuVec3 l, GpuVec3 v,
-                             GpuVec3 N) {
+__device__ __forceinline__ GpuReal evalPBSDF(const GpuSceneView &scene, GpuComplex n1,
+                                             GpuComplex n2, int objIdx, GpuVec3 l, GpuVec3 v,
+                                             GpuVec3 N) {
     if (g_abs(n1.R - n2.R) < GPU_EPS) return (GpuReal)0.0;
 
     int dist = distinguishReflectionOrRefraction(l, v, N);
     if (dist == 0) return (GpuReal)0.0;
     bool transmission = (dist - 1) != 0;
 
-    const GpuInterface &iface = g_scene.interfaces[g_scene.objects[objIdx].ifaceIdx];
-    const GpuTexture &inTex = g_scene.textures[iface.inTexIdx];
+    const GpuInterface iface = scene.interfaces[scene.objects[objIdx].ifaceIdx];
+    const GpuTexture inTex = scene.textures[iface.inTexIdx];
     bool transparent = texIsFullyTransparent(inTex) || texIsHalfTransparent(inTex);
     bool metallic = texIsMetallic(inTex);
 
@@ -1022,13 +1057,15 @@ __device__ GpuReal evalPBSDF(GpuComplex n1, GpuComplex n2, int objIdx, GpuVec3 l
     }
 }
 
-__device__ GpuReal sampleNEE(GpuComplex n1, GpuComplex n2, const GpuHit &hit, GpuVec3 collidePoint,
-                             Pcg32 &rng, const GpuRay &ray, GpuReal extinctionFactor) {
-    if (g_scene.lightCount <= 0) return (GpuReal)0.0;
+__device__ __forceinline__ GpuReal sampleNEE(const GpuSceneView &scene, GpuComplex n1,
+                                             GpuComplex n2, const GpuHit &hit, GpuVec3 collidePoint,
+                                             Pcg32 &rng, const GpuRay &ray,
+                                             GpuReal extinctionFactor) {
+    if (scene.lightCount <= 0 || scene.lights == nullptr) return (GpuReal)0.0;
 
-    int lightIdx = (int)rng.nextInt((uint32_t)g_scene.lightCount);
-    const GpuLightSource &src = g_scene.lights[lightIdx];
-    GpuReal intensity = evalLightIntensity(lightIdx, ray.wavelength);
+    int lightIdx = (int)rng.nextInt((uint32_t)scene.lightCount);
+    const GpuLightSource src = scene.lights[lightIdx];
+    GpuReal intensity = evalLightIntensity(scene, lightIdx, ray.wavelength);
 
     GpuReal u = rng.nextReal();
     GpuReal rv = rng.nextReal();
@@ -1044,7 +1081,7 @@ __device__ GpuReal sampleNEE(GpuComplex n1, GpuComplex n2, const GpuHit &hit, Gp
     GpuVec3 N = hit.normal;
     if (v3Dot(N, v) < (GpuReal)0.0) N = v3Neg(N);
 
-    GpuReal roughness = g_scene.interfaces[g_scene.objects[hit.objIdx].ifaceIdx].roughness;
+    GpuReal roughness = scene.interfaces[scene.objects[hit.objIdx].ifaceIdx].roughness;
     GpuReal alpha = roughness * roughness;
 
     int dist = distinguishReflectionOrRefraction(l, v, N);
@@ -1057,18 +1094,19 @@ __device__ GpuReal sampleNEE(GpuComplex n1, GpuComplex n2, const GpuHit &hit, Gp
     if (distance < GPU_EPS) return (GpuReal)0.0;
     l = v3Mul((GpuReal)1.0 / distance, toLight);
 
-    GpuReal BSDFTerm = evalBSDF(n1, n2, l, v, N, alpha, hit.objIdx, ray.wavelength, transmission);
+    GpuReal BSDFTerm =
+        evalBSDF(scene, n1, n2, l, v, N, alpha, hit.objIdx, ray.wavelength, transmission);
     if (BSDFTerm <= (GpuReal)0.0) return (GpuReal)0.0;
 
     GpuRay shadowRay = GpuRay{nxtStart, l, ray.wavelength};
-    if (!visibilityTest(shadowRay, distance, lightIdx)) return (GpuReal)0.0;
+    if (!visibilityTest(scene, shadowRay, distance, lightIdx)) return (GpuReal)0.0;
 
     GpuReal lightCos = g_abs(v3Dot(lightN, l));
     if (lightCos < GPU_EPS) return (GpuReal)0.0;
 
     GpuReal jacobian = (distance * distance) / lightCos;
-    GpuReal pLightNEE = (randomPointPDF * jacobian) / (GpuReal)g_scene.lightCount;
-    GpuReal pLightBSDF = evalPBSDF(n1, n2, hit.objIdx, l, v, N);
+    GpuReal pLightNEE = (randomPointPDF * jacobian) / (GpuReal)scene.lightCount;
+    GpuReal pLightBSDF = evalPBSDF(scene, n1, n2, hit.objIdx, l, v, N);
 
     GpuReal M = g_max(pLightNEE, pLightBSDF);
     if (M <= (GpuReal)0.0) return (GpuReal)0.0;
@@ -1084,20 +1122,24 @@ __device__ GpuReal sampleNEE(GpuComplex n1, GpuComplex n2, const GpuHit &hit, Gp
     return weightNEE * beers * intensity * BSDFTerm / pLightNEE * g_abs(v3Dot(N, l));
 }
 
-__device__ __forceinline__ GpuReal evalPNEE(const GpuRay &shadowRay, const GpuLightHit &lightHit) {
-    if (lightHit.lightIdx < 0) return (GpuReal)0.0;
-    const GpuLightSource &src = g_scene.lights[lightHit.lightIdx];
+__device__ __forceinline__ GpuReal evalPNEE(const GpuSceneView &scene, const GpuRay &shadowRay,
+                                            const GpuLightHit &lightHit) {
+    if (lightHit.lightIdx < 0 || scene.lightCount <= 0 || scene.lights == nullptr) {
+        return (GpuReal)0.0;
+    }
+    const GpuLightSource src = scene.lights[lightHit.lightIdx];
     GpuReal distance = lightHit.distance;
     GpuVec3 collidePoint = v3Add(shadowRay.start, v3Mul(distance, shadowRay.direction));
     GpuVec3 lightN = v3Unit(v3Sub(collidePoint, src.center));
     GpuReal cosineTerm = g_abs(v3Dot(lightN, shadowRay.direction));
     if (cosineTerm < GPU_EPS) return (GpuReal)0.0;
     GpuReal surfaceTerm = (GpuReal)1.0 / ((GpuReal)4.0 * GPU_PI * src.radius * src.radius);
-    return ((GpuReal)1.0 / (GpuReal)g_scene.lightCount) * distance * distance * surfaceTerm /
+    return ((GpuReal)1.0 / (GpuReal)scene.lightCount) * distance * distance * surfaceTerm /
            cosineTerm;
 }
 
-__device__ GpuReal tracePath(const GpuRay &initRay, Pcg32 &rng, int maxDepth) {
+__device__ __forceinline__ GpuReal tracePath(const GpuSceneView &scene, const GpuRay &initRay,
+                                             Pcg32 &rng, int maxDepth) {
     GpuReal intensity = (GpuReal)0.0;
     GpuReal throughput = (GpuReal)1.0;
     GpuReal extinctionFactor = (GpuReal)0.0;
@@ -1109,8 +1151,8 @@ __device__ GpuReal tracePath(const GpuRay &initRay, Pcg32 &rng, int maxDepth) {
     bool isSpecularBounce = true;
 
     for (int i = 0; i < maxDepth; i++) {
-        GpuHit objHit = intersectSceneObjects(curRay);
-        GpuLightHit lightHit = intersectSceneLights(curRay);
+        GpuHit objHit = intersectSceneObjects(scene, curRay);
+        GpuLightHit lightHit = intersectSceneLights(scene, curRay);
 
         GpuReal travelingDistance = g_min(lightHit.distance, objHit.distance);
         throughput *= g_exp(-extinctionFactor * travelingDistance);
@@ -1121,13 +1163,13 @@ __device__ GpuReal tracePath(const GpuRay &initRay, Pcg32 &rng, int maxDepth) {
 
         bool collideLightFirst = lightHit.collide && (lightHit.distance <= objHit.distance);
         if (collideLightFirst) {
-            GpuReal sourceIntensity = evalLightIntensity(lightHit.lightIdx, curRay.wavelength);
+            GpuReal sourceIntensity = evalLightIntensity(scene, lightHit.lightIdx, curRay.wavelength);
             if (isSpecularBounce) {
                 intensity += throughput * sourceIntensity;
                 break;
             }
-            GpuReal pNEE_BSDF = evalPNEE(curRay, lightHit);
-            GpuReal pBSDF_BSDF = evalPBSDF(preN1, preN2, preObjIdx, preL, preV, preN);
+            GpuReal pNEE_BSDF = evalPNEE(scene, curRay, lightHit);
+            GpuReal pBSDF_BSDF = evalPBSDF(scene, preN1, preN2, preObjIdx, preL, preV, preN);
 
             GpuReal M = g_max(pNEE_BSDF, pBSDF_BSDF);
             GpuReal weightBSDF = (GpuReal)0.0;
@@ -1140,23 +1182,23 @@ __device__ GpuReal tracePath(const GpuRay &initRay, Pcg32 &rng, int maxDepth) {
             break;
         }
 
-        GpuNextSim bsdfNxt = sampleBSDF(objHit, extinctionFactor, curRay, rng);
+        GpuNextSim bsdfNxt = sampleBSDF(scene, objHit, extinctionFactor, curRay, rng);
         if (bsdfNxt.scalingFactor < GPU_EPS) break;
 
         isSpecularBounce = bsdfNxt.isSpecularBounce;
         GpuComplex n1 = bsdfNxt.n1;
         GpuComplex n2 = bsdfNxt.n2;
 
-        const GpuInterface &iface = g_scene.interfaces[g_scene.objects[objHit.objIdx].ifaceIdx];
-        const GpuTexture &inTex = g_scene.textures[iface.inTexIdx];
+        const GpuInterface iface = scene.interfaces[scene.objects[objHit.objIdx].ifaceIdx];
+        const GpuTexture inTex = scene.textures[iface.inTexIdx];
         GpuReal alpha = iface.roughness * iface.roughness;
         bool isPureDelta = (alpha < GPU_EPS) && (texIsFullyTransparent(inTex) ||
                                                  texIsHalfTransparent(inTex) ||
                                                  texIsMetallic(inTex));
 
         if (!isPureDelta) {
-            GpuReal NEEres =
-                sampleNEE(n1, n2, objHit, bsdfNxt.collidePoint, rng, curRay, extinctionFactor);
+            GpuReal NEEres = sampleNEE(scene, n1, n2, objHit, bsdfNxt.collidePoint, rng, curRay,
+                                       extinctionFactor);
             intensity += throughput * NEEres;
         }
 
@@ -1181,9 +1223,9 @@ __device__ GpuReal tracePath(const GpuRay &initRay, Pcg32 &rng, int maxDepth) {
 
 /* ==================== Kernels ==================== */
 
-__global__ void renderSamplesKernel(int imgW, int imgH, int maxDepth, uint32_t seed,
-                                    int sampleOffset, int batchSpp, double *accumX, double *accumY,
-                                    double *accumZ, unsigned long long *counts) {
+__global__ __launch_bounds__(128) void renderSamplesKernel(
+    GpuSceneView scene, int imgW, int imgH, int maxDepth, uint32_t seed, int sampleOffset,
+    int batchSpp, double *accumX, double *accumY, double *accumZ, unsigned long long *counts) {
     int x = (int)(blockIdx.x * blockDim.x + threadIdx.x);
     int row = (int)(blockIdx.y * blockDim.y + threadIdx.y);
     int s = (int)(blockIdx.z * blockDim.z + threadIdx.z);
@@ -1202,17 +1244,17 @@ __global__ void renderSamplesKernel(int imgW, int imgH, int maxDepth, uint32_t s
     GpuReal lambda = rng.nextReal() * intervalSize + (GpuReal)390.0;
 
     GpuReal cx =
-        g_lerpInterval((GpuReal)0.0, g_scene.cam.width, fixedX, g_scene.cam.startX, g_scene.cam.endX);
+        g_lerpInterval((GpuReal)0.0, scene.cam.width, fixedX, scene.cam.startX, scene.cam.endX);
     GpuReal cy =
-        g_lerpInterval((GpuReal)0.0, g_scene.cam.height, fixedY, g_scene.cam.startY, g_scene.cam.endY);
-    GpuVec3 dir = v3Sub(GpuVec3{cx, cy, g_scene.cam.z}, g_scene.cam.start);
-    GpuRay initRay = makeRay(g_scene.cam.start, dir, lambda);
+        g_lerpInterval((GpuReal)0.0, scene.cam.height, fixedY, scene.cam.startY, scene.cam.endY);
+    GpuVec3 dir = v3Sub(GpuVec3{cx, cy, scene.cam.z}, scene.cam.start);
+    GpuRay initRay = makeRay(scene.cam.start, dir, lambda);
 
-    GpuReal intensityResult = tracePath(initRay, rng, maxDepth);
+    GpuReal intensityResult = tracePath(scene, initRay, rng, maxDepth);
     if (!isfinite(intensityResult)) return;
 
     intensityResult = g_min(intensityResult, (GpuReal)1e7);
-    GpuColorXYZ xyz = devWavelengthToXYZ(lambda);
+    GpuColorXYZ xyz = devWavelengthToXYZ(scene, lambda);
     GpuReal scale = intensityResult * intervalSize;
 
     atomicAdd(&accumX[pixelIdx], (double)(scale * xyz.X));
@@ -1285,7 +1327,6 @@ GpuRenderSession *gpuCreateSession(VirtualScreen *vs, Object **objects, LightSou
     sess->totalSamplesLaunched = 0;
     // upload to GPU and flatten them
     sess->scene = gpuUploadScene(objects, sources, camera);
-    CUDA_CHECK(cudaMemcpyToSymbol(g_scene, &sess->scene->view, sizeof(GpuSceneView)));
 
     // allocate memory for GPU
     size_t np = (size_t)sess->numPixels;
@@ -1312,7 +1353,8 @@ static void launchSamples(GpuRenderSession *sess, int batchSpp) {
         int curBatch = remaining > MAX_BATCH ? MAX_BATCH : remaining;
         dim3 block(8, 4, 4);
         dim3 grid((sess->width + 7) / 8, (sess->height + 3) / 4, (curBatch + 3) / 4);
-        renderSamplesKernel<<<grid, block>>>(sess->width, sess->height, sess->maxDepth, sess->seed,
+        renderSamplesKernel<<<grid, block>>>(sess->scene->view, sess->width, sess->height,
+                                             sess->maxDepth, sess->seed,
                                              sess->totalSamplesLaunched, curBatch, sess->d_accumX,
                                              sess->d_accumY, sess->d_accumZ, sess->d_counts);
         CUDA_CHECK(cudaGetLastError());

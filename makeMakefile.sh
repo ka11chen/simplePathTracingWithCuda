@@ -36,7 +36,7 @@ if [[ $# != 1 ]]; then
 fi
 
 
-optimizationFlags="-O2 -pthread -g -flto -DDOUBLE_AS_REAL -Wall $sdlDefine"
+optimizationFlags="-O2 -pthread -g -DDOUBLE_AS_REAL -Wall $sdlDefine"
 
 echo "all: $binaryPath/pathTracing"
 
@@ -65,7 +65,7 @@ done
 
 
 echo $mainDependency
-echo -e "\t$CC \$^ -o \$@ $sdlLibs -lm -lpthread -flto"
+echo -e "\t$CC \$^ -o \$@ $sdlLibs -lm -lpthread"
 echo
 echo ".PHONY: clean"
 echo "clean: "

@@ -1,0 +1,76 @@
+pathtracer-scene 1
+# colorful balls
+
+resolution 600 400
+camera -165 165 -32 188 0 440
+
+material air air
+material white whitePlastic
+material rose pinkMarble
+material blue sapphire concentration=0.018
+material amber gold
+material copper copper
+material mirror silver
+material mist aerogel
+material clear glass
+
+interface stage white air roughness=1
+interface roseStone rose air roughness=0.2
+interface blueGem blue air roughness=0.04
+interface warmMetal amber air roughness=0.24
+interface copperMetal copper air roughness=0.18
+interface silverMetal mirror air roughness=0.12
+interface blueMist mist air roughness=0.08
+interface clearGlass clear air roughness=0
+interface porcelain white air roughness=0.28
+
+# Floor and backdrop.
+convex stage -1500 0 -1120  -1500 0 300  1500 0 300  1500 0 -1120
+convex stage -1500 0 -1120  1500 0 -1120  1500 1600 -1120  -1500 1600 -1120
+
+# Ball layout: sphere <interface> <cx> <cy> <cz> <radius>
+# Smaller cz is farther from this camera. Set cy = radius to rest on the floor.
+# Far field: four large balls. The last extends above the image.
+sphere blueMist    -177 156 -560 84
+sphere roseStone    199 178 -645 74
+sphere roseStone   -135  93 -600 69
+# sphere blueGem       396 94 -800 200
+sphere warmMetal     396 94 -800 200
+
+# Middle distance.
+sphere silverMetal  -29 161 -375 18
+sphere roseStone    -49  65 -318 23
+sphere blueGem     -213  93 -255 18
+sphere silverMetal   74  60 -218 19
+sphere porcelain    147  70 -100 14
+sphere copperMetal -171  80 -175 12
+sphere roseStone     -5 139 -306 13
+sphere silverMetal   82  44 -174 12
+sphere porcelain     -1  36 -100 11
+sphere roseStone    158  82 -125 12
+sphere warmMetal   -111 210 -430 13
+sphere porcelain     62 137 -456 14
+
+# Foreground.
+sphere copperMetal   -6  26  -58 14
+sphere blueGem       81  19  -50 17
+sphere warmMetal    -61  23  -10 16
+sphere clearGlass   -117  40  80 12
+sphere silverMetal   86  12   99 11
+sphere clearGlass   -62  21  133  20
+sphere porcelain     24  25  144  9
+sphere blueGem      -20  20  155  8
+sphere warmMetal   -117  39  16 10
+sphere blueGem      -63  36  -79 12
+sphere roseStone    -18  24  126  8
+sphere clearGlass   35  30  116  8
+sphere blueGem   87  23  8 10
+sphere clearGlass   102  20   63  9
+sphere clearGlass   20  66   1  5
+
+# Warm key, cool fill, neutral overhead light and two rim lights.
+light -265 250 70 65 blackbody=2100 scale=0.62
+light 258 270 40 70 blackbody=17000 scale=0.55
+light -8 355 125 85 blackbody=6200 scale=0.34
+light -175 455 -625 54 blackbody=2800 scale=0.7
+light 180 480 -660 68 blackbody=13500 scale=0.8

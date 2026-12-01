@@ -1,0 +1,45 @@
+pathtracer-scene 1
+# Scene C: heavy geometry. A 4 x 4 wall of cut gems (16 meshes, 768 faces), alternating
+# diamond and sapphire like a checkerboard. The renderer tests every face of every object for
+# each ray (no acceleration structure), so ray-scene intersection dominates the run time
+# (about 5x the cost of example.txt). 4 x 4 keeps the 8192-spp reference under 2 hours;
+# 10 x 10 would take about 9 hours on 20 threads.
+# Generated: column i, row j (0..3) -> x = 165 + 130 i, y = 190 + 88 j, diamond when i + j
+# is even.
+
+resolution 720 480
+camera 144 576 172.79999999999998 460.79999999999995 -160 720   # same camera as example.txt
+
+material air     air
+material white   whitePlastic
+material diamond diamond
+material sapph   sapphire concentration=5e-3
+
+interface groundI  white   air roughness=1
+interface diamondI diamond air roughness=0
+interface sapphI   sapph   air roughness=0
+
+convex groundI  1440 160 240   1440 160 -480   -720 160 -480   -720 160 240    # floor
+convex groundI  1440 160 -480  1440 720 -480   -720 720 -480   -720 160 -480   # back wall
+
+mesh diamondI src/static/gem.obj scale=40 rotate=60,0,0 at=165,190,-400
+mesh sapphI   src/static/gem.obj scale=40 rotate=60,0,0 at=295,190,-400
+mesh diamondI src/static/gem.obj scale=40 rotate=60,0,0 at=425,190,-400
+mesh sapphI   src/static/gem.obj scale=40 rotate=60,0,0 at=555,190,-400
+mesh sapphI   src/static/gem.obj scale=40 rotate=60,0,0 at=165,278,-400
+mesh diamondI src/static/gem.obj scale=40 rotate=60,0,0 at=295,278,-400
+mesh sapphI   src/static/gem.obj scale=40 rotate=60,0,0 at=425,278,-400
+mesh diamondI src/static/gem.obj scale=40 rotate=60,0,0 at=555,278,-400
+mesh diamondI src/static/gem.obj scale=40 rotate=60,0,0 at=165,366,-400
+mesh sapphI   src/static/gem.obj scale=40 rotate=60,0,0 at=295,366,-400
+mesh diamondI src/static/gem.obj scale=40 rotate=60,0,0 at=425,366,-400
+mesh sapphI   src/static/gem.obj scale=40 rotate=60,0,0 at=555,366,-400
+mesh sapphI   src/static/gem.obj scale=40 rotate=60,0,0 at=165,454,-400
+mesh diamondI src/static/gem.obj scale=40 rotate=60,0,0 at=295,454,-400
+mesh sapphI   src/static/gem.obj scale=40 rotate=60,0,0 at=425,454,-400
+mesh diamondI src/static/gem.obj scale=40 rotate=60,0,0 at=555,454,-400
+
+light  0    480 -192  72  blackbody=2800
+light  720  480 -192  72  blackbody=9500
+light  360  240 -462  18  blackbody=5500
+light  0    480 0     180 blackbody=5500

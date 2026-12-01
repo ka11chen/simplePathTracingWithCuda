@@ -1,0 +1,33 @@
+pathtracer-scene 1
+# Scene D: heavy subsurface scattering. Large marble, pink marble and aerogel objects.
+# Light that enters them does a random walk inside; large objects mean long walks, and marble cut
+# as a mesh makes every step test all of its faces. The cost per path varies a lot between
+# neighbouring pixels: the worst case for warp divergence on a GPU.
+
+resolution 720 480
+camera 144 576 172.79999999999998 460.79999999999995 -160 720   # same camera as example.txt
+
+material air     air
+material white   whitePlastic
+material marble  marble
+material pink    pinkMarble
+material aerogel aerogel
+
+interface groundI  white   air roughness=1
+interface marbleI  marble  air roughness=0
+interface pinkI    pink    air roughness=0.4
+interface aerogelI aerogel air roughness=1
+
+convex groundI  1440 160 240   1440 160 -480   -720 160 -480   -720 160 240    # floor
+convex groundI  1440 160 -480  1440 720 -480   -720 720 -480   -720 160 -480   # back wall
+
+sphere pinkI     190 270 -420  110                                         # large: long random walks
+mesh   marbleI   src/static/diamond.obj scale=80 rotate=60,0,0 at=380,250,-360  # every step tests 96 faces
+mesh   aerogelI  src/static/cube.obj    scale=60 rotate=0,30,0 at=545,221,-420  # 1 above the floor: at y=220 the bottom face (y=160) would lie in the floor plane
+mesh   marbleI   src/static/cube.obj    scale=42 rotate=30,30,0 at=320,425,-430
+sphere pinkI     485 430 -430  50
+
+light  0    480 -192  72  blackbody=2800              # warm, front left
+light  720  480 -192  72  blackbody=6500              # neutral, front right
+light  360  300 -465  14  blackbody=5500  scale=4     # small and bright, behind the objects (backlight)
+light  0    480 0     180 blackbody=5500

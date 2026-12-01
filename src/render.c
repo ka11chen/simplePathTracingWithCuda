@@ -435,6 +435,13 @@ static inline bool visibilityTest(ReversedRay *shadowRay, Real distance, Object 
     return true;
 }
 
+// How far before the boundary a random walk stops when it hands the ray back to the main loop.
+// It must stay well above the `t <= error` threshold in detectPolygonCollide and
+// detectConvexPolygonCollide: with a backstep of exactly `error`, rounding puts about half of the
+// exit hits below that threshold, the exit face is skipped and the ray leaves the mesh without
+// refraction while still being absorbed by the medium (docs/development/CPU_SSS_POLYGON_BUG.md).
+static const Real sssBackstep = 10 * error;
+
 static inline NextSimulationData sampleSSS(Object *obj, Complex n2, Object **objects,
                                            LightSource **sources, MT19937 *mt, ReversedRay *curRay,
                                            bool insideObject) {
@@ -462,8 +469,10 @@ static inline NextSimulationData sampleSSS(Object *obj, Complex n2, Object **obj
         if (collideWithBoundary) {
             // if collide with something then hand it back to the main loop and let it finishes its
             // work
-            // to prevent the ray just directly goes out the object, we minus it by an error
-            ray.start = vecAdd(ray.start, vecMultiply(boundaryDistance - error, ray.direction));
+            // to prevent the ray just directly goes out the object, we stop a little before the
+            // boundary (see sssBackstep)
+            ray.start =
+                vecAdd(ray.start, vecMultiply(boundaryDistance - sssBackstep, ray.direction));
             return (NextSimulationData){scalingFactor, ray};
         }
 
@@ -801,7 +810,7 @@ static inline LightIntensity sampleNEE(Complex n1, Complex n2,
     // randomly choose a light source in sources
     uint32_t randomIndex = randomInt(mt, sourcesCount);
     LightSource *src = sources[randomIndex];
-    LightIntensity intensity = src->intensity(ray.wavelength);
+    LightIntensity intensity = getLightIntensity(src, ray.wavelength);
 
     Point point = randomPoint(src->shape, mt);
     Real randomPointPDF = PDFofPoint(src->shape, point);
@@ -915,7 +924,7 @@ static LightIntensity tracePath(ReversedRay initRay, Object **objects, LightSour
             firstCollideSourceResult.distance <= firstCollideObjectResult.distance &&
             firstCollideSource != NULL;
         if (collideLightFirst) {
-            LightIntensity sourceIntensity = firstCollideSource->intensity(curRay.wavelength);
+            LightIntensity sourceIntensity = getLightIntensity(firstCollideSource, curRay.wavelength);
 
             if (isSpecularBounce) {
                 intensity += throughput * sourceIntensity;

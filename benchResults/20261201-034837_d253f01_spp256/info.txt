@@ -1,0 +1,17 @@
+date:        2026-12-01T03:48:37+00:00
+host:        gx10-d70c
+cpu:         Cortex-X925+Cortex-A725
+nproc:       20   (fastest core for 1-thread runs: 5, pinned=1)
+load avg:    0.05 0.09 0.29
+git commit:  d253f0163952aade73a20a449490ce1f55af74a7
+git branch:  CPUbaseline-fix
+git dirty:   no
+compiler:    gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+nvcc:        Cuda compilation tools, release 13.0, V13.0.88
+build flags (Makefile):
+             gcc $^ -o $@  -lm -lpthread
+             gcc -o $@ -c $<  -O2 -pthread -g -DDOUBLE_AS_REAL -Wall -DNO_SDL
+             gcc -o $@ -c $< -O2 -pthread -g -DDOUBLE_AS_REAL -Wall -DNO_SDL
+binary:      ./bin/pathTracing  sha256=6996e16382d58981
+settings:    SPP=256 SEED=42 THREADS="20" RUNS=5 SINGLE_RUNS=1
+scenes:      scenes/01.txt scenes/diffuse.txt scenes/example.txt scenes/geometry.txt scenes/scattering.txt

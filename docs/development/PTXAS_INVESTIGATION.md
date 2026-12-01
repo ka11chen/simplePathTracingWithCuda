@@ -351,18 +351,29 @@ For an NVIDIA bug report, the minimal reproducer needs:
 3. **Can remove:** `sampleSSS`, custom LUTs, table refraction, phase direction, blackbody, base color, sigma S, evalPBSDF, evalPNEE
 4. **Must NOT remove:** `pinnedLightCount` fix (use pre-fix code where `lightCount` is a plain kernel parameter in UR8)
 
-### 10.6 Isolated Reproduction Directory
+### 10.7 Pressure Scaling Results (`repro_pressure.cu`)
 
-An isolated reproduction directory is available at:
-`repro_ptxas_ur_bug/isolated_repro/`
+We tested `PRESSURE_N` = 0, 4, 8, 12, 16, 20, 24 live floats that must stay live across loop iterations inside `tracePath`:
 
-It contains:
-- `repro_minimal.cu` — standalone CUDA file (does NOT reproduce — ptxas assigns separate UR registers)
-- `efba1c8_gpu_render.cu` — pre-fix `efba1c8` device code (REPRODUCES when built with full project)
-- `efba1c8_gpu_scene.cu/h`, `efba1c8_gpu_common.cuh`, `efba1c8_gpu_render.h` — supporting headers
-- `build.sh`, `run.sh` — build and test scripts
-- `README.md` — full documentation including essential vs non-essential functions
+| PRESSURE_N | Live floats per iteration | Bug reproduces? |
+|------------|---------------------------|-----------------|
+| 0 | 0 | NO |
+| 4 | 4 | NO |
+| 8 | 8 | NO |
+| 12 | 12 | NO |
+| 16 | 16 | NO |
+| 20 | 20 | NO |
+| 24 | 24 | NO |
 
-**Key finding:** The standalone `repro_minimal.cu` does NOT reproduce the bug. `ptxas` assigns `lightCount` and the epilogue pointer to different UR registers without the full kernel's register pressure. The bug only reproduces with the full project kernel structure (12 nested barriers, 30 BMOV spills, large inlined state).
+**Conclusion:** Even 24 live floats of register pressure is insufficient to trigger the bug in standalone. The root blocker is that `ptxas` **reloads `lightCount` into a UR register at every loop iteration** (the loop back-edge target includes `ULDC UR*, c[0x0][...]`), rather than holding it live in a single UR across the entire divergent loop. There is no CUDA source-level pragma, attribute, or flag to force `ptxas` to keep a value in a specific UR register across loop iterations.
+
+### 10.8 Key Finding
+
+The bug requires **ptxas to assign the SAME UR register** to two values with non-overlapping static live ranges but overlapping runtime live ranges under ITS divergence:
+1. `lightCount` (loop bound, held in UR8 during `tracePath`)
+2. `xyzTable` pointer (epilogue `ULDC.64 UR8 = c[0x0][0x2f8]`, clobbers UR8)
+
+This only happens under the full kernel's extreme register pressure (12 nested barriers `B0..B11`, 30 `BMOV` spills). Standalone reproducers cannot trigger it because `ptxas` has enough free UR registers to assign distinct registers to both values.
+
 
 

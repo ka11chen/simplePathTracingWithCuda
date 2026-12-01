@@ -13,6 +13,8 @@ This directory contains a minimal reproduction of the NVIDIA sm_90 (H100) `ptxas
 | File | Purpose |
 |------|---------|
 | `repro_minimal.cu` | Standalone CUDA reproducer (does NOT reproduce — see below) |
+| `repro_pressure.cu` | Pressure-scaling variant (`-DPRESSURE_N=N`, N = 0..24 live floats) |
+| `pressure_test.sh` | Script to build & test all pressure variants |
 | `efba1c8_gpu_render.cu` | Pre-fix `efba1c8:src/gpu_render.cu` (REPRODUCES when built with project) |
 | `efba1c8_gpu_scene.cu` | Scene upload code from `efba1c8` |
 | `efba1c8_gpu_scene.cuh` | Scene header from `efba1c8` |
@@ -31,6 +33,22 @@ This directory contains a minimal reproduction of the NVIDIA sm_90 (H100) `ptxas
 - Epilogue clobbering UR with pointer load
 
 However, `ptxas` assigns `lightCount` and the epilogue pointer to **different UR registers** in this standalone case. The bug only manifests when `ptxas` is forced to reuse the same UR register for both values, which requires the full kernel's extreme register pressure (12 nested barriers `B0..B11`, 30 `BMOV` spills, large inlined `sampleNEE`/`visibilityTest`/`BVH` state).
+
+### Pressure Scaling Results (`repro_pressure.cu`)
+
+We tested `PRESSURE_N` = 0, 4, 8, 12, 16, 20, 24 live floats that must stay live across loop iterations:
+
+| PRESSURE_N | Live floats per iteration | Bug reproduces? |
+|------------|---------------------------|-----------------|
+| 0 | 0 | NO |
+| 4 | 4 | NO |
+| 8 | 8 | NO |
+| 12 | 12 | NO |
+| 16 | 16 | NO |
+| 20 | 20 | NO |
+| 24 | 24 | NO |
+
+**Conclusion:** Even 24 live floats of register pressure is insufficient. The root blocker is that `ptxas` **reloads `lightCount` into a UR register at every loop iteration** (the back-edge target includes `ULDC UR*, c[0x0][...]`), rather than holding it live in a single UR across the entire divergent loop. There is no CUDA source-level pragma, attribute, or flag to force `ptxas` to keep a value in a specific UR register across loop iterations.
 
 **Bottom line:** A standalone minimal reproducer cannot be created from CUDA source alone because `ptxas` controls UR allocation conservatively. The reproduction requires the full project kernel structure.
 

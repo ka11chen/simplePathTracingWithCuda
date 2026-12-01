@@ -47,19 +47,11 @@ __host__ __device__ __forceinline__ GpuReal g_cbrt(GpuReal x) {
 #endif
 }
 
-__host__ __device__ __forceinline__ GpuReal g_sin(GpuReal x) {
+__device__ __forceinline__ void g_sincos(GpuReal x, GpuReal *sine, GpuReal *cosine) {
 #ifdef GPU_DOUBLE
-    return sin(x);
+    sincos(x, sine, cosine);
 #else
-    return sinf(x);
-#endif
-}
-
-__host__ __device__ __forceinline__ GpuReal g_cos(GpuReal x) {
-#ifdef GPU_DOUBLE
-    return cos(x);
-#else
-    return cosf(x);
+    sincosf(x, sine, cosine);
 #endif
 }
 

@@ -229,7 +229,9 @@ __device__ __forceinline__ GpuVec3 samplePhaseDirection(const GpuTexture &tex, G
         GpuReal temp = ((GpuReal)1.0 - g2) / ((GpuReal)1.0 + g - (GpuReal)2.0 * g * v);
         GpuReal cosPhi = ((GpuReal)1.0 + g2 - temp * temp) / ((GpuReal)2.0 * g);
         GpuReal sinPhi = g_sqrt(g_max((GpuReal)1.0 - cosPhi * cosPhi, (GpuReal)0.0));
-        GpuVec3 local{g_cos(theta) * sinPhi, g_sin(theta) * sinPhi, cosPhi};
+        GpuReal sinTheta, cosTheta;
+        g_sincos(theta, &sinTheta, &cosTheta);
+        GpuVec3 local{cosTheta * sinPhi, sinTheta * sinPhi, cosPhi};
         return g_toWorld(local, input);
     }
     // PT_PHASE_RAYLEIGH
@@ -238,7 +240,9 @@ __device__ __forceinline__ GpuVec3 samplePhaseDirection(const GpuTexture &tex, G
     GpuReal cosPhi = t - ((GpuReal)1.0 / t);
     GpuReal sinPhi = g_sqrt(g_max((GpuReal)1.0 - cosPhi * cosPhi, (GpuReal)0.0));
     GpuReal theta = (GpuReal)2.0 * GPU_PI * rng.nextReal();
-    GpuVec3 local{g_cos(theta) * sinPhi, g_sin(theta) * sinPhi, cosPhi};
+    GpuReal sinTheta, cosTheta;
+    g_sincos(theta, &sinTheta, &cosTheta);
+    GpuVec3 local{cosTheta * sinPhi, sinTheta * sinPhi, cosPhi};
     return g_toWorld(local, input);
 }
 
@@ -670,7 +674,9 @@ __device__ __forceinline__ GpuVec3 sampleGGX(Pcg32 &rng, GpuReal alpha) {
     GpuReal theta = (GpuReal)2.0 * GPU_PI * u1;
     GpuReal cosPhi = g_sqrt(((GpuReal)1.0 - u2) / ((GpuReal)1.0 + (alpha * alpha - (GpuReal)1.0) * u2));
     GpuReal sinPhi = g_sqrt(g_max((GpuReal)0.0, (GpuReal)1.0 - cosPhi * cosPhi));
-    return GpuVec3{g_cos(theta) * sinPhi, g_sin(theta) * sinPhi, cosPhi};
+    GpuReal sinTheta, cosTheta;
+    g_sincos(theta, &sinTheta, &cosTheta);
+    return GpuVec3{cosTheta * sinPhi, sinTheta * sinPhi, cosPhi};
 }
 
 __device__ __forceinline__ GpuVec3 sampleCosine(Pcg32 &rng) {
@@ -678,7 +684,9 @@ __device__ __forceinline__ GpuVec3 sampleCosine(Pcg32 &rng) {
     GpuReal u2 = rng.nextReal();
     GpuReal sinPhi = g_sqrt(g_max((GpuReal)0.0, (GpuReal)1.0 - u1));
     GpuReal theta = (GpuReal)2.0 * GPU_PI * u2;
-    return GpuVec3{g_cos(theta) * sinPhi, g_sin(theta) * sinPhi, g_sqrt(u1)};
+    GpuReal sinTheta, cosTheta;
+    g_sincos(theta, &sinTheta, &cosTheta);
+    return GpuVec3{cosTheta * sinPhi, sinTheta * sinPhi, g_sqrt(u1)};
 }
 
 __device__ __forceinline__ GpuVec3 getRefractionDirection(GpuReal n1R, GpuReal n2R, GpuReal cosTheta1,
@@ -830,14 +838,16 @@ __device__ __forceinline__ GpuNextSim sampleSSS(const GpuSceneView &scene, int o
     GpuReal scalingFactor = (GpuReal)1.0;
 
     for (int i = 0; i < SSS_MAX_STEPS; i++) {
+        GpuReal xi = g_max(GPU_EPS, rng.nextReal());
+        GpuReal walkDistance = (sigmaT < GPU_EPS) ? GPU_INF : (-g_log(xi) / sigmaT);
+
+        // Only boundaries reached during this step can end the random walk.
         GpuHit hit{false, GPU_INF, GpuVec3{0, 0, 0}, -1};
-        GpuReal bestT = GPU_INF;
+        // The BVH entry test is strict; include a boundary at walkDistance.
+        GpuReal bestT = g_min(nextafter(walkDistance, GPU_INF), GPU_INF);
         GpuVec3 invDir = safeInvDir(ray.direction);
         intersectObjectBlas(scene, objIdx, ray, invDir, bestT, hit);
         GpuReal boundaryDistance = hit.collide ? hit.distance : GPU_INF;
-
-        GpuReal xi = g_max(GPU_EPS, rng.nextReal());
-        GpuReal walkDistance = (sigmaT < GPU_EPS) ? GPU_INF : (-g_log(xi) / sigmaT);
 
         if (walkDistance >= boundaryDistance) {
             GpuReal step = (boundaryDistance > GPU_SSS_BACKSTEP)
@@ -1083,7 +1093,9 @@ __device__ __forceinline__ GpuReal sampleNEE(const GpuSceneView &scene, GpuCompl
     GpuReal theta = (GpuReal)2.0 * GPU_PI * u;
     GpuReal z = (GpuReal)1.0 - (GpuReal)2.0 * rv;
     GpuReal sinPhi = g_sqrt(g_max((GpuReal)0.0, (GpuReal)1.0 - z * z));
-    GpuVec3 lightN{sinPhi * g_cos(theta), sinPhi * g_sin(theta), z};
+    GpuReal sinTheta, cosTheta;
+    g_sincos(theta, &sinTheta, &cosTheta);
+    GpuVec3 lightN{cosTheta * sinPhi, sinTheta * sinPhi, z};
     GpuVec3 point = v3Add(src.center, v3Mul(src.radius, lightN));
     GpuReal randomPointPDF = (GpuReal)1.0 / ((GpuReal)4.0 * GPU_PI * src.radius * src.radius);
 
@@ -1237,7 +1249,8 @@ __device__ __forceinline__ GpuReal tracePath(const GpuSceneView &scene, const Gp
 
 /* ==================== Kernels ==================== */
 
-__global__ __launch_bounds__(128) void renderSamplesKernel(
+// Allow more resident warps to cover instruction-fetch and dependency stalls on H100.
+__global__ __launch_bounds__(128, 7) void renderSamplesKernel(
     GpuSceneView scene, int imgW, int imgH, int maxDepth, uint32_t seed, int sampleOffset,
     int batchSpp, double *accumX, double *accumY, double *accumZ, unsigned long long *counts) {
     // Load lightCount per-lane from a 32-int volatile device array at kernel entry

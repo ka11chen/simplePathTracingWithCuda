@@ -268,3 +268,49 @@ python3 -m venv .venv
 - [ ] 把兩張參考圖平均成 8192 spp，輸出 `.xyz` 和 `.png`（報告用）
 - [ ] 決定 `sppSweep/`、`benchResults.csv`、`benchRef.txt` 是否加進 `.gitignore`
 - [ ] 下一個 Phase（C++ 重構）開新分支
+
+---
+
+## 11. H100 GPU profiling
+
+以 `1b97083` 為基準，在 nano5 的 `dev` partition 上使用一張 NVIDIA H100 80GB HBM3。CUDA 為 12.6.85，目標架構為 `sm_90`，路徑運算採預設 FP32，XYZ 累計採 FP64。四個場景皆為 720 × 480，使用 256 spp、種子 42 與既有的 32 層路徑深度上限。
+
+以 Slurm 作業參數 `-A ACD115218 -p dev -N 1 -n 1 -c 8 --gpus-per-node=1` 編譯與量測。每組比較在同一張 GPU 上交錯執行各版本。以未開 profiler 的 `BENCH time_s` 中位數計算加速比。Nsight Systems 擷取完整 256 spp 的 CUDA 時間線。Nsight Compute 使用 8 spp、`-lineinfo` 與 kernel replay 收集 `renderSamplesKernel` 的硬體計數器及原始碼對照。報告使用 `scp` 下載，並在本機以 `nsys 2026.6.1` 與 `ncu 2024.3.2` 匯入。
+
+### 基準瓶頸
+
+基準作業 `511573` 的 Nsight Systems 時間線顯示，`renderSamplesKernel` 佔四個場景 99.997% 以上的 GPU kernel 時間。`resolvePixelsKernel` 約 17–19 μs，三次 D2H 複製合計約 2.5–3.2 ms。
+
+Nsight Compute 顯示每個執行緒使用 106 個暫存器，每個 SM 可同時常駐 4 個 128-thread blocks，理論 occupancy 為 25%，實測為 19.4–20.5%。各 scheduler 約有 62–77% 的活躍週期沒有可發射的 warp。HBM 使用率約為峰值的 0.01–0.02%。來源取樣顯示等待指令取用、BVH 遍歷和三角函數值得優先量測。
+
+作業 `511591` 和 `511612` 測試了暫存器配置、裝置函式呼叫、warp 排列、BVH 遍歷和共用三角函數計算。快取最近交點遍歷中較遠子節點的入口距離，四場景的加速比幾何平均為 1.002×。將 BLAS 的最近交點函式移出 inline，在幾何場景的加速比為 0.82×。單獨將常駐目標設為 7 個 blocks，漫反射場景加速 1.27×，SSS 場景加速 1.03×。
+
+### 採用的優化
+
+- `renderSamplesKernel` 使用 `__launch_bounds__(128, 7)`，提高 H100 上常駐 warp 的數量，讓 scheduler 有更多 warp 可用來隱藏指令取用與相依性等待。
+- GGX、cosine hemisphere、直接光源及 SSS 的方位角取樣使用成對的 `sincosf` 或 `sincos`，共用同一角度的三角函數計算。
+- SSS 先取樣隨機步長，再以步長裁剪 BLAS 的最近交點查詢。BVH 的入口判斷採嚴格小於，因此查詢上限向上取一個可表示值，涵蓋恰好落在步長邊界的交點。
+
+### 配對量測結果
+
+作業 `511646` 在 `hgpn02` 上篩選各組合，再依預設編譯旗標將選出的版本與基準交錯執行，每場景各五次。下表的 GPU 時間為 Nsight Systems 中兩次 `renderSamplesKernel` 的合計。
+
+| 場景 | 基準 `time_s` | 優化 `time_s` | 加速比 | GPU kernel 基準 → 優化（ms） |
+| --- | ---: | ---: | ---: | ---: |
+| `example` | 1.370254 | 1.162990 | 1.178× | 1365.697 → 1157.448 |
+| `diffuse` | 0.538698 | 0.419806 | 1.283× | 532.866 → 413.917 |
+| `geometry` | 1.243126 | 1.154336 | 1.077× | 1237.475 → 1148.252 |
+| `scattering` | 1.397309 | 1.060745 | 1.317× | 1392.553 → 1055.002 |
+
+四場景的加速比幾何平均為 **1.210×**。
+
+### 2000 spp 大測資
+
+作業 `511694` 在 nano5 的 `hgpn03` H100 上，以場景檔的原始解析度和種子 42 交錯執行兩版，各跑五次。Nsight Systems 擷取完整的 2000 spp，包含 16 次 `renderSamplesKernel`。Nsight Compute 在同樣的 2000 spp 執行中只擷取第二次 `renderSamplesKernel`，該次 launch 包含 128 spp。
+
+| 場景 | 解析度 | 基準 `time_s` | 優化 `time_s` | 加速比 | GPU kernel 基準 → 優化（s） |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `01.txt` | 600 × 400 | 3.800510 | 2.917160 | 1.303× | 3.806899 → 2.919914 |
+| `02.txt` | 1536 × 1024 | 24.009986 | 18.412017 | 1.304× | 24.063213 → 18.440375 |
+
+本機匯入的 Nsight Compute 報告顯示，每個執行緒的暫存器用量從 106 降到 72，兩個場景的實測 occupancy 都從 19.2% 升到約 35.5%。Nsight Systems 確認兩版的 `renderSamplesKernel` 都佔超過 99.999% 的 GPU kernel 時間。逐分量比較同種子的線性 XYZ，兩個場景的 relMAE 分別為 `2.30e-18` 和 `2.35e-18`。原始報告、計時與匯入的 CSV 存在本機 `out_gpu_prof/large/reports/`。

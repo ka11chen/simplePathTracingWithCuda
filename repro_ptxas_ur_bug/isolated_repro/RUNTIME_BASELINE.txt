@@ -1,0 +1,10 @@
+========= Invalid __global__ read of size 4 bytes
+=========     at renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x4660
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x150b1f605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150b1f605200 of size 96 bytes
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+--
+========= Invalid __global__ read of size 4 bytes
+=========     at renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x4660

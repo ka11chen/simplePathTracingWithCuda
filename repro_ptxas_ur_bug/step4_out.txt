@@ -1,0 +1,605 @@
+=== Generating Step 4 temporary source variants ===
+Generated Step 4 temporary .cu variants cleanly.
+
+=== PART 1: Inspect Step 3 dbg SASS (why dbg_efba_inloop & dbg_fm_inloop passed on POS!) ===
+--- dbg_efba_inloop_sass.txt: ALL UR8/UR5/BMOV/B9/B11 mentions in renderSamplesKernel ---
+9:        /*0030*/                   ULDC UR5, c[0x0][0x4] ;                                             /* 0x0000010000057ab9 */
+11:        /*0040*/                   ULDC.64 UR8, c[0x0][0x308] ;                                        /* 0x0000c20000087ab9 */
+25:        /*00b0*/                   IMAD R11, R11, UR5, R0 ;                                            /* 0x000000050b0b7c24 */
+27:        /*00c0*/                   ISETP.GE.AND P0, PT, R11, UR9, PT ;                                 /* 0x000000090b007c0c */
+33:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                   /* 0x0000000802007c0c */
+43:        /*0140*/                   ULDC UR5, c[0x0][0x318] ;                                           /* 0x0000c60000057ab9 */
+47:        /*0160*/                   USHF.R.S32.HI UR4, URZ, 0x1f, UR5 ;                                 /* 0x0000001f3f047899 */
+49:        /*0170*/                   IADD3 R8, P0, R0.reuse, UR5, RZ ;                                   /* 0x0000000500087c10 */
+53:        /*0190*/                   IMAD.WIDE R4, R11, UR8, R2 ;                                        /* 0x000000080b047c25 */
+69:        /*0210*/                   IADD3 R11, R11, UR9, RZ ;                                           /* 0x000000090b0b7c10 */
+245:        /*0790*/                   FMUL R0, R0, UR5 ;                                                  /* 0x0000000500007c20 */
+293:        /*0910*/                   FMUL R4, R4, UR5 ;                                                  /* 0x0000000504047c20 */
+331:        /*0a40*/                   FADD R9, R8, -UR5 ;                                                 /* 0x8000000508097e21 */
+453:        /*0e10*/                   BSSY B9, 0x27fc0 ;                                                  /* 0x000271a000097945 */
+481:        /*0ef0*/                   ULDC UR8, c[0x0][0x288] ;                                           /* 0x0000a20000087ab9 */
+1253:        /*2710*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                           /* 0x00000005ff007c0c */
+1359:        /*2a60*/                   UIADD3.X UR5, URZ, UR5, URZ, UP0, !UPT ;                            /* 0x000000053f057290 */
+1365:        /*2a90*/                   MOV R3, UR5 ;                                                       /* 0x0000000500037c02 */
+1521:        /*2f70*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                           /* 0x00000005ff007c0c */
+2225:        /*4570*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                           /* 0x00000005ff007c0c */
+2495:        /*4de0*/                   ISETP.GE.AND P1, PT, R6, UR8, PT ;                                  /* 0x0000000806007c0c */
+2505:        /*4e30*/                   VOTEU.ANY UR9, UPT, PT ;                                            /* 0x0000000000097886 */
+2509:        /*4e50*/                   UFLO.U32 UR10, UR9 ;                                                /* 0x00000009000a72bd */
+2511:        /*4e60*/                   POPC R21, UR9 ;                                                     /* 0x0000000900157d09 */
+2519:        /*4ea0*/                   UIADD3.X UR5, URZ, UR5, URZ, UP0, !UPT ;                            /* 0x000000053f057290 */
+2521:        /*4eb0*/                   MOV R3, UR5 ;                                                       /* 0x0000000500037c02 */
+2523:        /*4ec0*/                   ISETP.EQ.U32.AND P0, PT, R2, UR10, PT ;                             /* 0x0000000a02007c0c */
+6623:        /*cee0*/                   ULDC.64 UR10, c[0x4][0x8] ;                                         /* 0x01000200000a7ab9 */
+6633:        /*cf30*/                   IADD3 R34, P1, R2, UR10, RZ ;                                       /* 0x0000000a02227c10 */
+6679:        /*d0a0*/                   UMOV UR5, 0x3bf921fb ;                                              /* 0x3bf921fb00057882 */
+6789:        /*d410*/                   ULDC.64 UR10, c[0x4][0x8] ;                                         /* 0x01000200000a7ab9 */
+6799:        /*d460*/                   IADD3 R32, P0, R8, UR10, RZ ;                                       /* 0x0000000a08207c10 */
+6845:        /*d5d0*/                   UMOV UR5, 0x3bf921fb ;                                              /* 0x3bf921fb00057882 */
+7527:        /*eb20*/                   ULDC.64 UR10, c[0x4][0x8] ;                                         /* 0x01000200000a7ab9 */
+7537:        /*eb70*/                   IADD3 R50, P1, R2, UR10, RZ ;                                       /* 0x0000000a02327c10 */
+7583:        /*ece0*/                   UMOV UR5, 0x3bf921fb ;                                              /* 0x3bf921fb00057882 */
+7689:        /*f030*/                   ULDC.64 UR10, c[0x4][0x8] ;                                         /* 0x01000200000a7ab9 */
+7703:        /*f0a0*/                   IADD3 R50, P0, R4, UR10, RZ ;                                       /* 0x0000000a04327c10 */
+7749:        /*f210*/                   UMOV UR5, 0x3bf921fb ;                                              /* 0x3bf921fb00057882 */
+9557:        /*12a90*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                          /* 0x00000005ff007c0c */
+9771:        /*13140*/                   LEA.HI.X R5, R83, UR5, R90, 0x3, P0 ;                              /* 0x0000000553057c11 */
+10235:        /*13fc0*/                   ISETP.NE.AND.EX P1, PT, RZ, UR5, PT, P0 ;                          /* 0x00000005ff007c0c */
+10417:        /*14570*/                   BMOV.32.CLEAR R71, B10 ;                                           /* 0x000000000a477355 */
+10435:        /*14600*/                   BMOV.32.CLEAR RZ, B10 ;                                            /* 0x000000000aff7355 */
+10445:        /*14650*/                   BMOV.32 B10, R71 ;                                                 /* 0x000000470a007356 */
+10481:        /*14770*/                   ISETP.NE.AND.EX P1, PT, RZ, UR5, PT, P0 ;                          /* 0x00000005ff007c0c */
+11457:        /*165f0*/                   IADD3.X R55, R3, UR5, RZ, P1, !PT ;                                /* 0x0000000503377c10 */
+11503:        /*16760*/                   UMOV UR5, 0x3bf921fb ;                                             /* 0x3bf921fb00057882 */
+11627:        /*16b40*/                   IADD3.X R55, R3, UR5, RZ, P0, !PT ;                                /* 0x0000000503377c10 */
+11673:        /*16cb0*/                   UMOV UR5, 0x3bf921fb ;                                             /* 0x3bf921fb00057882 */
+12067:        /*17900*/                   IADD3.X R55, R3, UR5, RZ, P1, !PT ;                                /* 0x0000000503377c10 */
+12113:        /*17a70*/                   UMOV UR5, 0x3bf921fb ;                                             /* 0x3bf921fb00057882 */
+12237:        /*17e50*/                   IADD3.X R55, R3, UR5, RZ, P0, !PT ;                                /* 0x0000000503377c10 */
+12283:        /*17fc0*/                   UMOV UR5, 0x3bf921fb ;                                             /* 0x3bf921fb00057882 */
+12757:        /*18e90*/                   LEA.HI.X R7, R83, UR5, R90, 0x3, P0 ;                              /* 0x0000000553077c11 */
+12809:        /*19030*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                          /* 0x00000005ff007c0c */
+12981:        /*19590*/                   UMOV UR5, 0x3e112e0b ;                                             /* 0x3e112e0b00057882 */
+12989:        /*195d0*/                   UMOV UR5, 0x3f8d7755 ;                                             /* 0x3f8d775500057882 */
+13047:        /*197a0*/                   UMOV UR5, 0x3fe62e42 ;                                             /* 0x3fe62e4200057882 */
+13061:        /*19810*/                   UMOV UR5, 0x3c7abc9e ;                                             /* 0x3c7abc9e00057882 */
+--- dbg_fm_inloop_sass.txt: ALL UR8/UR5/BMOV/B9/B11 mentions in renderSamplesKernel ---
+9:        /*0030*/                   ULDC UR5, c[0x0][0x4] ;                                                 /* 0x0000010000057ab9 */
+11:        /*0040*/                   ULDC.64 UR8, c[0x0][0x308] ;                                            /* 0x0000c20000087ab9 */
+25:        /*00b0*/                   IMAD R11, R11, UR5, R0 ;                                                /* 0x000000050b0b7c24 */
+27:        /*00c0*/                   ISETP.GE.AND P0, PT, R11, UR9, PT ;                                     /* 0x000000090b007c0c */
+33:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                       /* 0x0000000802007c0c */
+43:        /*0140*/                   ULDC UR5, c[0x0][0x318] ;                                               /* 0x0000c60000057ab9 */
+47:        /*0160*/                   USHF.R.S32.HI UR4, URZ, 0x1f, UR5 ;                                     /* 0x0000001f3f047899 */
+49:        /*0170*/                   IADD3 R8, P0, R0, UR5, RZ ;                                             /* 0x0000000500087c10 */
+55:        /*01a0*/                   IMAD.WIDE R4, R11, UR8, R2 ;                                            /* 0x000000080b047c25 */
+77:        /*0250*/                   VIADD R11, R11, UR9 ;                                                   /* 0x000000090b0b7c36 */
+255:        /*07e0*/                   FADD.FTZ R11, R0, -UR5 ;                                                /* 0x80000005000b7e21 */
+321:        /*09f0*/                   BSSY B11, 0x17ec0 ;                                                     /* 0x000174c0000b7945 */
+325:        /*0a10*/                   MOV R64, UR5 ;                                                          /* 0x0000000500407c02 */
+357:        /*0b10*/                   ULDC UR8, c[0x0][0x288] ;                                               /* 0x0000a20000087ab9 */
+1261:        /*2750*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                               /* 0x00000005ff007c0c */
+1785:        /*37b0*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                               /* 0x00000005ff007c0c */
+1913:        /*3bb0*/                   ISETP.GE.AND P1, PT, R9, UR8, PT ;                                      /* 0x0000000809007c0c */
+1923:        /*3c00*/                   VOTEU.ANY UR9, UPT, PT ;                                                /* 0x0000000000097886 */
+1927:        /*3c20*/                   UFLO.U32 UR10, UR9 ;                                                    /* 0x00000009000a72bd */
+1929:        /*3c30*/                   POPC R11, UR9 ;                                                         /* 0x00000009000b7d09 */
+1935:        /*3c60*/                   UIADD3.X UR5, URZ, UR5, URZ, UP0, !UPT ;                                /* 0x000000053f057290 */
+1939:        /*3c80*/                   MOV R7, UR5 ;                                                           /* 0x0000000500077c02 */
+1941:        /*3c90*/                   ISETP.EQ.U32.AND P0, PT, R4, UR10, PT ;                                 /* 0x0000000a04007c0c */
+5209:        /*a2b0*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                               /* 0x00000005ff007c0c */
+5295:        /*a560*/                   LEA.HI.X R7, R61, UR5, R60, 0x3, P0 ;                                   /* 0x000000053d077c11 */
+5679:        /*b160*/                   ISETP.NE.AND.EX P1, PT, RZ, UR5, PT, P0 ;                               /* 0x00000005ff007c0c */
+5875:        /*b780*/                   ISETP.NE.AND.EX P1, PT, RZ, UR5, PT, P0 ;                               /* 0x00000005ff007c0c */
+6887:        /*d720*/                   LEA.HI.X R5, R61, UR5, R60, 0x3, P0 ;                                   /* 0x000000053d057c11 */
+6939:        /*d8c0*/                   ISETP.NE.AND.EX P0, PT, RZ, UR5, PT, P0 ;                               /* 0x00000005ff007c0c */
+7107:        /*de00*/                   UMOV UR5, 0x3e112e0b ;                                                  /* 0x3e112e0b00057882 */
+7119:        /*de60*/                   UMOV UR5, 0x3f8d7755 ;                                                  /* 0x3f8d775500057882 */
+7179:        /*e040*/                   UMOV UR5, 0x3fe62e42 ;                                                  /* 0x3fe62e4200057882 */
+7193:        /*e0b0*/                   UMOV UR5, 0x3c7abc9e ;                                                  /* 0x3c7abc9e00057882 */
+7201:        /*e0f0*/                   UMOV UR5, 0x3e5ade15 ;                                                  /* 0x3e5ade1500057882 */
+7209:        /*e130*/                   UMOV UR5, 0x3ec71dee ;                                                  /* 0x3ec71dee00057882 */
+7215:        /*e160*/                   UMOV UR5, 0x3efa0199 ;                                                  /* 0x3efa019900057882 */
+7221:        /*e190*/                   UMOV UR5, 0x3f2a01a0 ;                                                  /* 0x3f2a01a000057882 */
+7227:        /*e1c0*/                   UMOV UR5, 0x3f56c16c ;                                                  /* 0x3f56c16c00057882 */
+7233:        /*e1f0*/                   UMOV UR5, 0x3f811111 ;                                                  /* 0x3f81111100057882 */
+7239:        /*e220*/                   UMOV UR5, 0x3fa55555 ;                                                  /* 0x3fa5555500057882 */
+7245:        /*e250*/                   UMOV UR5, 0x3fc55555 ;                                                  /* 0x3fc5555500057882 */
+7251:        /*e280*/                   UMOV UR5, 0x3fe00000 ;                                                  /* 0x3fe0000000057882 */
+7297:        /*e3f0*/                   UMOV UR5, 0x3e112e0b ;                                                  /* 0x3e112e0b00057882 */
+7307:        /*e440*/                   UMOV UR5, 0x3ca12a2c ;                                                  /* 0x3ca12a2c00057882 */
+7369:        /*e630*/                   UMOV UR5, 0x3fe62e42 ;                                                  /* 0x3fe62e4200057882 */
+7379:        /*e680*/                   UMOV UR5, 0x3c7abc9e ;                                                  /* 0x3c7abc9e00057882 */
+7389:        /*e6d0*/                   UMOV UR5, 0x3e5ade15 ;                                                  /* 0x3e5ade1500057882 */
+7395:        /*e700*/                   UMOV UR5, 0x3ec71dee ;                                                  /* 0x3ec71dee00057882 */
+7401:        /*e730*/                   UMOV UR5, 0x3efa0199 ;                                                  /* 0x3efa019900057882 */
+7407:        /*e760*/                   UMOV UR5, 0x3f2a01a0 ;                                                  /* 0x3f2a01a000057882 */
+7413:        /*e790*/                   UMOV UR5, 0x3f56c16c ;                                                  /* 0x3f56c16c00057882 */
+7419:        /*e7c0*/                   UMOV UR5, 0x3f811111 ;                                                  /* 0x3f81111100057882 */
+7425:        /*e7f0*/                   UMOV UR5, 0x3fa55555 ;                                                  /* 0x3fa5555500057882 */
+7431:        /*e820*/                   UMOV UR5, 0x3fc55555 ;                                                  /* 0x3fc5555500057882 */
+7437:        /*e850*/                   UMOV UR5, 0x3fe00000 ;                                                  /* 0x3fe0000000057882 */
+7443:        /*e880*/                   UMOV UR5, 0x397116a9 ;                                                  /* 0x397116a900057882 */
+7459:        /*e900*/                   UMOV UR5, 0x3ca12a2c ;                                                  /* 0x3ca12a2c00057882 */
+7547:        /*ebc0*/                   UMOV UR5, 0x380fffff ;                                                  /* 0x380fffff00057882 */
+7615:        /*ede0*/                   UMOV UR5, 0x3e112e0b ;                                                  /* 0x3e112e0b00057882 */
+7627:        /*ee40*/                   UMOV UR5, 0x3f8d7755 ;                                                  /* 0x3f8d775500057882 */
+
+=== PART 2: Build Step 4 variants on login node ===
+
+=== PART 3: SASS check of fm_no_bmov + cuobjdump -elf (.nv.info) ===
+--- fm_no_bmov BMOV count & UR5/B11 check ---
+0
+25:        /*0060*/                   ISETP.GE.AND P0, PT, R0, UR4, PT ;                                      /* 0x0000000400007c0c */
+91:        /*0270*/                   ULDC.64 UR8, c[0x0][0x228] ;                                            /* 0x00008a0000087ab9 */
+1402:        /*0040*/                   ULDC.64 UR8, c[0x0][0x308] ;                                            /* 0x0000c20000087ab9 */
+1418:        /*00c0*/                   ISETP.GE.AND P0, PT, R11, UR9, PT ;                                     /* 0x000000090b007c0c */
+1750:        /*0b20*/                   ULDC UR5, c[0x0][0x288] ;                                               /* 0x0000a20000057ab9 */
+2632:        /*26b0*/                   ULDC.64 UR8, c[0x0][0x298] ;                                            /* 0x0000a60000087ab9 */
+3154:        /*3700*/                   LDC R4, c[0x0][0x288] ;                                                 /* 0x0000a200ff047b82 */
+3156:        /*3710*/                   ULDC.64 UR8, c[0x0][0x280] ;                                            /* 0x0000a00000087ab9 */
+3282:        /*3b00*/                   ISETP.GE.AND P1, PT, R6, UR5, PT ;                                      /* 0x0000000506007c0c */
+6502:        /*9fa0*/                   ULDC.64 UR8, c[0x0][0x2a8] ;                                            /* 0x0000aa0000087ab9 */
+6590:        /*a260*/                   ULDC.64 UR8, c[0x0][0x260] ;                                            /* 0x0000980000087ab9 */
+6974:        /*ae60*/                   ULDC.64 UR8, c[0x0][0x2a0] ;                                            /* 0x0000a80000087ab9 */
+7158:        /*b420*/                   ULDC.64 UR8, c[0x0][0x298] ;                                            /* 0x0000a60000087ab9 */
+8168:        /*d3b0*/                   ULDC.64 UR8, c[0x0][0x260] ;                                            /* 0x0000980000087ab9 */
+8218:        /*d540*/                   LDC R9, c[0x0][0x288] ;                                                 /* 0x0000a200ff097b82 */
+8220:        /*d550*/                   ULDC.64 UR8, c[0x0][0x280] ;                                            /* 0x0000a00000087ab9 */
+9736:        /*104b0*/                   ULDC.64 UR8, c[0x0][0x260] ;                                           /* 0x0000980000087ab9 */
+10576:        /*11ef0*/                   BSSY B9, 0x130e0 ;                                                     /* 0x000011e000097945 */
+10592:        /*11f70*/                   ULDC.64 UR8, c[0x0][0x2a0] ;                                           /* 0x0000a80000087ab9 */
+10776:        /*12530*/                   ULDC.64 UR8, c[0x0][0x298] ;                                           /* 0x0000a60000087ab9 */
+11148:        /*130d0*/                   BSYNC B9 ;                                                             /* 0x0000000000097941 */
+11194:        /*13240*/                   LDC R2, c[0x0][0x288] ;                                                /* 0x0000a200ff027b82 */
+11304:        /*135b0*/                   ULDC UR4, c[0x0][0x288] ;                                              /* 0x0000a20000047ab9 */
+11306:        /*135c0*/                   ISETP.GE.AND P0, PT, R47, UR4, PT ;                                    /* 0x000000042f007c0c */
+11334:        /*136a0*/                   ULDC UR4, c[0x0][0x288] ;                                              /* 0x0000a20000047ab9 */
+11384:        /*13830*/                   ULDC.64 UR8, c[0x0][0x260] ;                                           /* 0x0000980000087ab9 */
+11848:        /*146b0*/                   ISETP.GE.AND P0, PT, R59, UR4, PT ;                                    /* 0x000000043b007c0c */
+13024:        /*16b70*/                   LDC R10, c[0x0][0x288] ;                                               /* 0x0000a200ff0a7b82 */
+13026:        /*16b80*/                   ULDC.64 UR8, c[0x0][0x280] ;                                           /* 0x0000a00000087ab9 */
+13162:        /*16fc0*/                   ULDC.64 UR8, c[0x0][0x260] ;                                           /* 0x0000980000087ab9 */
+--- cuobjdump -elf (.nv.info for renderSamplesKernel) ---
+>>> .nv.info: efba <<<
+    b  50880    1d4  0  4                    CUDA_INFO       40    3       17 .nv.info._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+    c  50a54     20  8  4               CUDA_CALLGRAPH        0    3        0 .nv.callgraph
+    d  50a78      0 18  8                         RELA       40    3       16 .rela.text._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+    e  50a78      0 18  8                         RELA       40    3       17 .rela.text._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+    f  50a78      0 18  8                         RELA       40    3       15 .rela.nv.constant2._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   10  50a78     30 18  8                         RELA       40    3        5 .rela.debug_line
+   11  50aa8     30 18  8                         RELA       40    3        7 .rela.nv_debug_line_sass
+   12  50ad8     18 18  8                         RELA       40    3       14 .rela.nv.constant4
+   13  50af0    180 18  8                         RELA       40    3        4 .rela.debug_frame
+   14  50c70      8  0  8                     PROGBITS        2    0        0 .nv.constant4
+   15  50c78     70  0  4                     PROGBITS       42    0       17 .nv.constant2._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   16  50d00   2b00  0 80                     PROGBITS        6    3       14 .text._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+   17  53800  29900  0 80                     PROGBITS        6    3       15 .text._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   18  7d100     18  0  4                     PROGBITS        3    0        0 .nv.global.init
+   19  7d118    248  0  4                     PROGBITS       42    0       16 .nv.constant0._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+   1a  7d360    340  0  4                     PROGBITS       42    0       17 .nv.constant0._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+
+.section .strtab
+
+.section .shstrtab
+
+.nv.info._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+	<0x1>
+	Attribute:	EIATTR_CUDA_API_VERSION
+	Format:	EIFMT_SVAL
+	Value:	0x7e 
+	<0x2>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0xa	Offset  : 0x128	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x3>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x9	Offset  : 0x120	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x4>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x8	Offset  : 0x118	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x5>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x7	Offset  : 0x110	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x6>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x6	Offset  : 0x10c	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x7>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x5	Offset  : 0x108	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x8>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x4	Offset  : 0x104	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x9>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x3	Offset  : 0x100	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x10>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x2	Offset  : 0xfc	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x11>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x1	Offset  : 0xf8	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x12>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x0	Offset  : 0x0	Size    : 0xf8
+>>> .nv.info: ptxO1 <<<
+    b  4ff68    1d4  0  4                    CUDA_INFO       40    3       17 .nv.info._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+    c  5013c     20  8  4               CUDA_CALLGRAPH        0    3        0 .nv.callgraph
+    d  50160      0 18  8                         RELA       40    3       16 .rela.text._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+    e  50160      0 18  8                         RELA       40    3       17 .rela.text._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+    f  50160      0 18  8                         RELA       40    3       15 .rela.nv.constant2._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   10  50160     30 18  8                         RELA       40    3        5 .rela.debug_line
+   11  50190     30 18  8                         RELA       40    3        7 .rela.nv_debug_line_sass
+   12  501c0     18 18  8                         RELA       40    3       14 .rela.nv.constant4
+   13  501d8    180 18  8                         RELA       40    3        4 .rela.debug_frame
+   14  50358      8  0  8                     PROGBITS        2    0        0 .nv.constant4
+   15  50360     70  0  4                     PROGBITS       42    0       17 .nv.constant2._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   16  50400   2c00  0 80                     PROGBITS        6    3       14 .text._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+   17  53000  2a200  0 80                     PROGBITS        6    3       15 .text._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   18  7d200     18  0  4                     PROGBITS        3    0        0 .nv.global.init
+   19  7d218    248  0  4                     PROGBITS       42    0       16 .nv.constant0._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+   1a  7d460    340  0  4                     PROGBITS       42    0       17 .nv.constant0._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+
+.section .strtab
+
+.section .shstrtab
+
+.nv.info._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+	<0x1>
+	Attribute:	EIATTR_CUDA_API_VERSION
+	Format:	EIFMT_SVAL
+	Value:	0x7e 
+	<0x2>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0xa	Offset  : 0x128	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x3>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x9	Offset  : 0x120	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x4>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x8	Offset  : 0x118	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x5>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x7	Offset  : 0x110	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x6>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x6	Offset  : 0x10c	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x7>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x5	Offset  : 0x108	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x8>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x4	Offset  : 0x104	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x9>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x3	Offset  : 0x100	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x10>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x2	Offset  : 0xfc	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x11>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x1	Offset  : 0xf8	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x12>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x0	Offset  : 0x0	Size    : 0xf8
+>>> .nv.info: ptxO0 <<<
+    b  508f4     f8  0  4                    CUDA_INFO       40    3       15 .nv.info._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+    c  509ec     20  8  4               CUDA_CALLGRAPH        0    3        0 .nv.callgraph
+    d  50a10      0 18  8                         RELA       40    3       14 .rela.text._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+    e  50a10      0 18  8                         RELA       40    3       15 .rela.text._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+    f  50a10     30 18  8                         RELA       40    3        5 .rela.debug_line
+   10  50a40     30 18  8                         RELA       40    3        7 .rela.nv_debug_line_sass
+   11  50a70     18 18  8                         RELA       40    3       13 .rela.nv.constant4
+   12  50a88    180 18  8                         RELA       40    3        4 .rela.debug_frame
+   13  50c08      8  0  8                     PROGBITS        2    0        0 .nv.constant4
+   14  50c80   7680  0 80                     PROGBITS        6    3       13 .text._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+   15  58300  69e80  0 80                     PROGBITS        6    3       14 .text._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   16  c2180     18  0  4                     PROGBITS        3    0        0 .nv.global.init
+   17  c2198    248  0  4                     PROGBITS       42    0       14 .nv.constant0._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+   18  c23e0    340  0  4                     PROGBITS       42    0       15 .nv.constant0._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+
+.section .strtab
+
+.section .shstrtab
+
+.nv.info._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+	<0x1>
+	Attribute:	EIATTR_CUDA_API_VERSION
+	Format:	EIFMT_SVAL
+	Value:	0x7e 
+	<0x2>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0xa	Offset  : 0x128	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x3>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x9	Offset  : 0x120	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x4>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x8	Offset  : 0x118	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x5>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x7	Offset  : 0x110	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x6>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x6	Offset  : 0x10c	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x7>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x5	Offset  : 0x108	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x8>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x4	Offset  : 0x104	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x9>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x3	Offset  : 0x100	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x10>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x2	Offset  : 0xfc	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x11>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x1	Offset  : 0xf8	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x12>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x0	Offset  : 0x0	Size    : 0xf8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x13>
+>>> .nv.info: fm_nobmov <<<
+    b  48f44    1d4  0  4                    CUDA_INFO       40    3       15 .nv.info._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+    c  49118     20  8  4               CUDA_CALLGRAPH        0    3        0 .nv.callgraph
+    d  49138      0 18  8                         RELA       40    3       14 .rela.text._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+    e  49138      0 18  8                         RELA       40    3       15 .rela.text._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+    f  49138      0 18  8                         RELA       40    3       13 .rela.nv.constant2._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   10  49138     30 18  8                         RELA       40    3        5 .rela.debug_line
+   11  49168     30 18  8                         RELA       40    3        7 .rela.nv_debug_line_sass
+   12  49198     f0 18  8                         RELA       40    3        4 .rela.debug_frame
+   13  49288     70  0  4                     PROGBITS       42    0       15 .nv.constant2._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   14  49300   2b00  0 80                     PROGBITS        6    3        e .text._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+   15  4be00  18780  0 80                     PROGBITS        6    3        f .text._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+   16  64580    248  0  4                     PROGBITS       42    0       14 .nv.constant0._Z19resolvePixelsKerneliPKdS0_S0_PKyP8ColorXYZPj
+   17  647c8    340  0  4                     PROGBITS       42    0       15 .nv.constant0._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+
+.section .strtab
+
+.section .shstrtab
+
+.nv.info._Z19renderSamplesKernel12GpuSceneViewiiijiiPdS0_S0_Py
+	<0x1>
+	Attribute:	EIATTR_CUDA_API_VERSION
+	Format:	EIFMT_SVAL
+	Value:	0x7e 
+	<0x2>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0xa	Offset  : 0x128	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x3>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x9	Offset  : 0x120	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x4>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x8	Offset  : 0x118	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x5>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x7	Offset  : 0x110	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x6>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x6	Offset  : 0x10c	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x7>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x5	Offset  : 0x108	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x8>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x4	Offset  : 0x104	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x9>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x3	Offset  : 0x100	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x10>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x2	Offset  : 0xfc	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x11>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x1	Offset  : 0xf8	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x12>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x0	Offset  : 0x0	Size    : 0xf8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x13>
+	Attribute:	EIATTR_SPARSE_MMA_MASK
+
+=== PART 4: Running Step 4 GPU tests in ONE single srun allocation ===
+srun: job 511009 queued and waiting for resources
+srun: job 511009 has been allocated resources
+============================================================
+TEST 1: Exact bit-level proof on UNMODIFIED efba1c8 (lo32 = 0, 4, 8, 0x80000000)
+============================================================
+--- vmm_efba lo32=0x00 (HINT=0x0000700000000000 OFF=0) ---
+[VMM_XYZ] d_xyzTable=0x700000000000 (lo32=0x00000000 signed=0) d_lights=0x14dba9605200 (lo32=0xa9605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x14dba9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14dba9605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x14dba9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14dba9605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x14dba9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14dba9605200 of size 96 bytes
+--- vmm_efba lo32=0x04 (HINT=0x0000700000000000 OFF=4) ---
+[VMM_XYZ] d_xyzTable=0x700000000004 (lo32=0x00000004 signed=4) d_lights=0x14afbb605200 (lo32=0xbb605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x14afbb605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14afbb605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x14afbb605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14afbb605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x14afbb605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14afbb605200 of size 96 bytes
+--- vmm_efba lo32=0x08 (HINT=0x0000700000000000 OFF=8) ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14795b605200 (lo32=0x5b605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x14795b605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14795b605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x14795b605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14795b605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x14795b605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14795b605200 of size 96 bytes
+--- vmm_efba lo32=0x80000000 (HINT=0x0000700080000000 OFF=0) ---
+[VMM_XYZ] d_xyzTable=0x700080000000 (lo32=0x80000000 signed=-2147483648) d_lights=0x148b39605200 (lo32=0x39605200 POS)
+========= ERROR SUMMARY: 0 errors
+
+============================================================
+TEST 2: Exact bit-level proof on UNMODIFIED ptxO1 (lo32 = 4 vs 8)
+============================================================
+--- vmm_ptxO1 lo32=0x04 (HINT=0x0000700000000000 OFF=4) ---
+[VMM_XYZ] d_xyzTable=0x700000000004 (lo32=0x00000004 signed=4) d_lights=0x14a6f9605200 (lo32=0xf9605200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- vmm_ptxO1 lo32=0x08 (HINT=0x0000700000000000 OFF=8) ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x152089605200 (lo32=0x89605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x152089605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x152089605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x152089605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x152089605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x152089605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x152089605200 of size 96 bytes
+
+============================================================
+TEST 3: fm_no_bmov (0 BMOVs in fastmath!)
+============================================================
+--- vmm_fm_nobmov (HINT=0x0000700000000000 OFF=8) ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14c44d605200 (lo32=0x4d605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3830 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_no_bmov.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x14c44d605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14c44d605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3830 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_no_bmov.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x14c44d605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14c44d605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3830 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_no_bmov.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x14c44d605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14c44d605200 of size 96 bytes
+
+============================================================
+TEST 4: Driver JIT (-arch=compute_90 and -arch=compute_80) with lo32=0x08
+============================================================
+--- vmm_compute90 lo32=0x08 (HINT=0x0000700000000000 OFF=8) ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x153ae1605200 (lo32=0xe1605200 NEG)
+========= ERROR SUMMARY: 2 errors
+--- vmm_compute80 lo32=0x08 (HINT=0x0000700000000000 OFF=8) ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1521d7605200 (lo32=0xd7605200 NEG)
+========= ERROR SUMMARY: 2 errors
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step4_out.txt ===

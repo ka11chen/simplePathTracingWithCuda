@@ -1,0 +1,118 @@
+=== PART 1: Exact barrier diff: vis_nolights (FAIL) vs tlas_1level (PASS) ===
+vis_nolights (FAIL): 265 ops; tlas_1level (PASS): 262 ops
+--- replace ---
+  - FAIL 11580: BSSY B4, 0x132e0 ;
+  - FAIL 117c0: BSSY B3, 0x132a0 ;
+  - FAIL 119f0: BSSY B5, 0x11a80 ;
+  - FAIL 11a70: BSYNC B5 ;
+  + PASS 11510: BSSY B3, 0x13260 ;
+  + PASS 11750: BSSY B4, 0x13210 ;
+--- replace ---
+  - FAIL 13200: @!P0 BREAK B5 ;
+  - FAIL 13210: @!P0 BREAK B3 ;
+  - FAIL 13270: BSYNC B5 ;
+  - FAIL 13290: BSYNC B3 ;
+  - FAIL 132d0: BSYNC B4 ;
+  + PASS 131c0: BSYNC B5 ;
+  + PASS 131d0: @!P1 BREAK B4 ;
+  + PASS 13200: BSYNC B4 ;
+  + PASS 13250: BSYNC B3 ;
+
+=== PART 2: Build repro_minimal.cu v5 ===
+
+=== PART 3: Inspect repro5_fm SASS (barriers, BREAKs, lightCount UR, epilogue ULDC) ===
+repro5_fm: insns=504 bars=B0..B8 (9 total)
+  00020: ULDC UR4, c[0x0][0x0] ;
+  00030: ULDC UR5, c[0x0][0x4] ;
+  00040: ULDC.64 UR6, c[0x0][0x250] ;
+  000c0: ULDC UR5, c[0x0][0x8] ;
+  000d0: ISETP.GE.AND P0, PT, R7, UR7, PT ;
+  00110: ULDC UR5, c[0x0][0x25c] ;
+  00130: @P0 EXIT ;
+  00150: ULDC.64 UR6, c[0x0][0x208] ;
+  00180: ISETP.GE.AND P0, PT, R0, 0x1, PT ;
+  001c0: ULDC.64 UR4, c[0x0][0x210] ;
+  001d0: BSSY B0, 0x1860 ;
+  00270: ULDC UR8, c[0x0][0x218] ;
+  00330: ULDC.64 UR4, c[0x0][0x210] ;
+  003d0: ISETP.GE.AND P6, PT, R4, UR8, PT ;
+  005b0: BSSY B1, 0x640 ;
+  00630: BSYNC B1 ;
+  00650: BSSY B1, 0x17c0 ;
+  006c0: ISETP.GE.AND P0, PT, R2, 0x1, PT ;
+  00700: BSSY B2, 0xb70 ;
+  00760: ULDC.64 UR4, c[0x0][0x240] ;
+  00790: ISETP.GE.AND P1, PT, R3, RZ, PT ;
+  009c0: ULDC.64 UR4, c[0x0][0x240] ;
+  009e0: ISETP.GE.AND P1, PT, R14, RZ, PT ;
+  00b60: BSYNC B2 ;
+  00b80: BSSY B4, 0x17a0 ;
+  00bc0: ISETP.GE.AND P5, PT, R16, RZ, PT ;
+  00c90: BSSY B3, 0x15d0 ;
+  00d60: BSSY B2, 0x1590 ;
+  00df0: BSSY B5, 0xe70 ;
+  00e60: BSYNC B5 ;
+  00ec0: ULDC.64 UR4, c[0x0][0x238] ;
+  00ef0: BSSY B5, 0x1520 ;
+  01000: BSSY B6, 0x14e0 ;
+  01030: ISETP.GE.AND P0, PT, R19, RZ, PT ;
+  01080: BSSY B7, 0x1420 ;
+  010d0: BSSY B8, 0x13e0 ;
+  01150: @P0 BREAK B8 ;
+  01160: @P0 BREAK B7 ;
+  01170: @P0 BREAK B6 ;
+  011f0: @P0 BREAK B8 ;
+  01200: @P0 BREAK B7 ;
+  01210: @P0 BREAK B6 ;
+  01270: ULDC.64 UR4, c[0x0][0x240] ;
+  01390: @P0 BREAK B8 ;
+  013a0: @P0 BREAK B7 ;
+  013b0: @P0 BREAK B6 ;
+  013d0: BSYNC B8 ;
+  013f0: ISETP.GE.AND P0, PT, R22, R19, PT ;
+  01410: BSYNC B7 ;
+  014d0: BSYNC B6 ;
+  01510: BSYNC B5 ;
+  01520: @!P1 BREAK B2 ;
+  01560: ISETP.GE.AND P0, PT, R17, R15, PT ;
+  01580: BSYNC B2 ;
+  015c0: BSYNC B3 ;
+  01610: ISETP.GE.AND P1, PT, R0, RZ, PT ;
+  01790: BSYNC B4 ;
+  017b0: BSYNC B1 ;
+  017d0: ULDC UR4, c[0x0][0x258] ;
+  01850: BSYNC B0 ;
+  01870: @P0 EXIT ;
+  01890: ULDC.64 UR4, c[0x0][0x240] ;
+  019a0: ISETP.GE.AND P1, PT, R9, RZ, PT ;
+  01b10: ISETP.GE.AND P4, PT, R13, RZ, PT ;
+  01bd0: ISETP.GE.AND P2, PT, R12, RZ, PT ;
+  01cc0: ULDC UR4, c[0x0][0x0] ;
+  01cf0: ULDC UR4, c[0x0][0x4] ;
+  01d20: ULDC UR4, c[0x0][0x250] ;
+  01d50: ULDC.64 UR8, c[0x0][0x268] ;
+  01d80: ULDC.64 UR4, c[0x0][0x260] ;
+  01e10: ULDC.64 UR4, c[0x0][0x270] ;
+  01e20: ULDC.64 UR8, c[0x0][0x278] ;
+  01ed0: EXIT ;
+
+=== PART 4: Running repro5 GPU tests in ONE single srun allocation ===
+srun: job 511143 queued and waiting for resources
+srun: job 511143 has been allocated resources
+--- repro5_O3 ---
+OK USE_EARLY_RET=1
+========= ERROR SUMMARY: 0 errors
+--- repro5_fm ---
+OK USE_EARLY_RET=1
+========= ERROR SUMMARY: 0 errors
+--- repro5_O1 ---
+OK USE_EARLY_RET=1
+========= ERROR SUMMARY: 0 errors
+--- repro5_O0 ---
+OK USE_EARLY_RET=1
+========= ERROR SUMMARY: 0 errors
+--- repro5_noret ---
+OK USE_EARLY_RET=0
+========= ERROR SUMMARY: 0 errors
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step9_out.txt ===

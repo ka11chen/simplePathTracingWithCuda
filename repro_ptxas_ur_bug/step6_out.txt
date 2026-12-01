@@ -1,0 +1,229 @@
+=== Generating Step 6 temporary variants (from vis_nolights: 0 BMOVs, B0..B10, FAIL) ===
+Generated all 4 Step 6 temporary .cu variants cleanly.
+
+=== PART 1: Build Step 6 ablations + standalone repro_minimal.cu ===
+
+=== PART 2: SASS summary (barriers, BMOV, lc_UR, epilogue overwrite) ===
+--- SASS: no_blas_break ---
+  insns=6208 bars=B0..B10 (11 total) BMOV=0 BREAK=43
+  outer: 00a00: BSSY B0, 0x17710 ;
+  outer: 00c50: BSSY B1, 0x36f0 ;
+  outer: 00e60: BSSY B2, 0x36c0 ;
+  cmp:   000c0: ISETP.GE.AND P0, PT, R11, UR9, PT ;
+  cmp:   03af0: ISETP.GE.AND P1, PT, R7, UR5, PT ;
+  cmp:   142e0: ISETP.GE.AND P0, PT, R58, UR4, PT ;
+  epi:   12590: ULDC.64 UR8, c[0x0][0x298] ;
+  epi:   132e0: ULDC UR4, c[0x0][0x288] ;
+  epi:   13470: ULDC.64 UR8, c[0x0][0x260] ;
+  epi:   142b0: ULDC UR4, c[0x0][0x310] ;
+  epi:   167b0: ULDC.64 UR8, c[0x0][0x280] ;
+  epi:   16bf0: ULDC.64 UR8, c[0x0][0x260] ;
+  epi:   17af0: ULDC UR4, c[0x0][0x4] ;
+  epi:   17b00: ULDC UR5, c[0x0][0x0] ;
+  epi:   17b30: ULDC.64 UR8, c[0x0][0x328] ;
+  epi:   17bf0: ULDC UR4, c[0x0][0x308] ;
+  epi:   17c10: ULDC.64 UR4, c[0x0][0x320] ;
+  epi:   17c80: ULDC.64 UR4, c[0x0][0x330] ;
+  epi:   17ca0: ULDC.64 UR8, c[0x0][0x338] ;
+--- SASS: no_tlas_ret ---
+  insns=6224 bars=B0..B11 (12 total) BMOV=0 BREAK=56
+  outer: 00a00: BSSY B0, 0x17800 ;
+  outer: 00c50: BSSY B1, 0x3720 ;
+  outer: 00e60: BSSY B2, 0x36f0 ;
+  cmp:   000c0: ISETP.GE.AND P0, PT, R11, UR9, PT ;
+  cmp:   03b20: ISETP.GE.AND P1, PT, R7, UR5, PT ;
+  cmp:   143d0: ISETP.GE.AND P0, PT, R58, UR4, PT ;
+  epi:   12620: ULDC.64 UR8, c[0x0][0x298] ;
+  epi:   133d0: ULDC UR4, c[0x0][0x288] ;
+  epi:   13560: ULDC.64 UR8, c[0x0][0x260] ;
+  epi:   143a0: ULDC UR4, c[0x0][0x310] ;
+  epi:   168a0: ULDC.64 UR8, c[0x0][0x280] ;
+  epi:   16ce0: ULDC.64 UR8, c[0x0][0x260] ;
+  epi:   17be0: ULDC UR4, c[0x0][0x4] ;
+  epi:   17bf0: ULDC UR5, c[0x0][0x0] ;
+  epi:   17c20: ULDC.64 UR8, c[0x0][0x328] ;
+  epi:   17ce0: ULDC UR4, c[0x0][0x308] ;
+  epi:   17d00: ULDC.64 UR4, c[0x0][0x320] ;
+  epi:   17d70: ULDC.64 UR4, c[0x0][0x330] ;
+  epi:   17d90: ULDC.64 UR8, c[0x0][0x338] ;
+--- SASS: blas_one_prim ---
+  insns=6200 bars=B0..B8 (9 total) BMOV=0 BREAK=48
+  outer: 00a00: BSSY B0, 0x17680 ;
+  outer: 00c50: BSSY B1, 0x3720 ;
+  outer: 00e60: BSSY B2, 0x36f0 ;
+  cmp:   000c0: ISETP.GE.AND P0, PT, R11, UR9, PT ;
+  cmp:   03b20: ISETP.GE.AND P1, PT, R7, UR5, PT ;
+  cmp:   14250: ISETP.GE.AND P0, PT, R58, UR4, PT ;
+  epi:   12560: ULDC.64 UR8, c[0x0][0x298] ;
+  epi:   13250: ULDC UR4, c[0x0][0x288] ;
+  epi:   133e0: ULDC.64 UR8, c[0x0][0x260] ;
+  epi:   14220: ULDC UR4, c[0x0][0x310] ;
+  epi:   16720: ULDC.64 UR8, c[0x0][0x280] ;
+  epi:   16b60: ULDC.64 UR8, c[0x0][0x260] ;
+  epi:   17a60: ULDC UR4, c[0x0][0x4] ;
+  epi:   17a70: ULDC UR5, c[0x0][0x0] ;
+  epi:   17aa0: ULDC.64 UR8, c[0x0][0x328] ;
+  epi:   17b60: ULDC UR4, c[0x0][0x308] ;
+  epi:   17b80: ULDC.64 UR4, c[0x0][0x320] ;
+  epi:   17bf0: ULDC.64 UR4, c[0x0][0x330] ;
+  epi:   17c10: ULDC.64 UR8, c[0x0][0x338] ;
+--- SASS: blas_no_aabb ---
+  insns=6192 bars=B0..B10 (11 total) BMOV=0 BREAK=58
+  outer: 00a00: BSSY B0, 0x175d0 ;
+  outer: 00c50: BSSY B1, 0x36f0 ;
+  outer: 00e60: BSSY B2, 0x36c0 ;
+  cmp:   000c0: ISETP.GE.AND P0, PT, R11, UR9, PT ;
+  cmp:   03af0: ISETP.GE.AND P1, PT, R7, UR5, PT ;
+  cmp:   141a0: ISETP.GE.AND P0, PT, R58, UR4, PT ;
+  epi:   123a0: ULDC.64 UR8, c[0x0][0x298] ;
+  epi:   131a0: ULDC UR4, c[0x0][0x288] ;
+  epi:   13330: ULDC.64 UR8, c[0x0][0x260] ;
+  epi:   14170: ULDC UR4, c[0x0][0x310] ;
+  epi:   16670: ULDC.64 UR8, c[0x0][0x280] ;
+  epi:   16ab0: ULDC.64 UR8, c[0x0][0x260] ;
+  epi:   179b0: ULDC UR4, c[0x0][0x4] ;
+  epi:   179c0: ULDC UR5, c[0x0][0x0] ;
+  epi:   179f0: ULDC.64 UR8, c[0x0][0x328] ;
+  epi:   17ab0: ULDC UR4, c[0x0][0x308] ;
+  epi:   17ad0: ULDC.64 UR4, c[0x0][0x320] ;
+  epi:   17b40: ULDC.64 UR4, c[0x0][0x330] ;
+  epi:   17b60: ULDC.64 UR8, c[0x0][0x338] ;
+--- SASS: repro_minimal NEST=7 ---
+  insns=472 bars=B0..B7 (8 total) BMOV=0 BREAK=4
+  outer: 00250: BSSY B0, 0xff0 ;
+  outer: 003f0: BSSY B1, 0x5b0 ;
+  outer: 004c0: BSSY B2, 0x590 ;
+  cmp:   000d0: ISETP.GE.AND P0, PT, R17, UR7, PT ;
+  cmp:   00400: ISETP.GE.AND P4, PT, R2, UR8, PT ;
+  cmp:   00fb0: ISETP.GE.AND P0, PT, R8, UR6, PT ;
+  epi:   00f90: ULDC UR6, c[0x0][0x248] ;
+  epi:   01020: ULDC.64 UR6, c[0x0][0x230] ;
+  epi:   01430: ULDC UR6, c[0x0][0x240] ;
+  epi:   01480: ULDC.64 UR6, c[0x0][0x250] ;
+  epi:   014b0: ULDC.64 UR8, c[0x0][0x258] ;
+  epi:   01510: ULDC.64 UR6, c[0x0][0x260] ;
+  epi:   01530: ULDC.64 UR8, c[0x0][0x268] ;
+--- SASS: repro_minimal NEST=9 ---
+  insns=632 bars=B0..B7 (8 total) BMOV=0 BREAK=5
+  outer: 00200: BSSY B0, 0x19e0 ;
+  outer: 00400: BSSY B1, 0x5c0 ;
+  outer: 004d0: BSSY B2, 0x5a0 ;
+  cmp:   000c0: ISETP.GE.AND P0, PT, R0, UR7, PT ;
+  cmp:   00410: ISETP.GE.AND P1, PT, R29, UR8, PT ;
+  cmp:   019a0: ISETP.GE.AND P0, PT, R6, UR6, PT ;
+  epi:   01980: ULDC UR6, c[0x0][0x248] ;
+  epi:   01a10: ULDC.64 UR6, c[0x0][0x230] ;
+  epi:   01e20: ULDC UR6, c[0x0][0x240] ;
+  epi:   01e70: ULDC.64 UR6, c[0x0][0x250] ;
+  epi:   01ea0: ULDC.64 UR8, c[0x0][0x258] ;
+  epi:   01f00: ULDC.64 UR6, c[0x0][0x260] ;
+  epi:   01f20: ULDC.64 UR8, c[0x0][0x268] ;
+--- SASS: repro_minimal NEST=10 ---
+  insns=488 bars=B0..B8 (9 total) BMOV=0 BREAK=6
+  outer: 00250: BSSY B0, 0x1140 ;
+  outer: 00440: BSSY B1, 0x600 ;
+  outer: 00510: BSSY B2, 0x5e0 ;
+  cmp:   000d0: ISETP.GE.AND P0, PT, R17, UR7, PT ;
+  cmp:   00450: ISETP.GE.AND P5, PT, R2, UR8, PT ;
+  cmp:   01100: ISETP.GE.AND P0, PT, R8, UR6, PT ;
+  epi:   010e0: ULDC UR6, c[0x0][0x248] ;
+  epi:   01170: ULDC.64 UR6, c[0x0][0x230] ;
+  epi:   01580: ULDC UR6, c[0x0][0x240] ;
+  epi:   015d0: ULDC.64 UR6, c[0x0][0x250] ;
+  epi:   01600: ULDC.64 UR8, c[0x0][0x258] ;
+  epi:   01660: ULDC.64 UR6, c[0x0][0x260] ;
+  epi:   01680: ULDC.64 UR8, c[0x0][0x268] ;
+--- SASS: repro_minimal NEST=11 ---
+  insns=488 bars=B0..B8 (9 total) BMOV=0 BREAK=6
+  outer: 00250: BSSY B0, 0x1140 ;
+  outer: 00440: BSSY B1, 0x600 ;
+  outer: 00510: BSSY B2, 0x5e0 ;
+  cmp:   000d0: ISETP.GE.AND P0, PT, R17, UR7, PT ;
+  cmp:   00450: ISETP.GE.AND P5, PT, R2, UR8, PT ;
+  cmp:   01100: ISETP.GE.AND P0, PT, R8, UR6, PT ;
+  epi:   010e0: ULDC UR6, c[0x0][0x248] ;
+  epi:   01170: ULDC.64 UR6, c[0x0][0x230] ;
+  epi:   01580: ULDC UR6, c[0x0][0x240] ;
+  epi:   015d0: ULDC.64 UR6, c[0x0][0x250] ;
+  epi:   01600: ULDC.64 UR8, c[0x0][0x258] ;
+  epi:   01660: ULDC.64 UR6, c[0x0][0x260] ;
+  epi:   01680: ULDC.64 UR8, c[0x0][0x268] ;
+
+=== PART 3: Running Step 6 GPU tests in ONE single srun allocation ===
+srun: job 511065 queued and waiting for resources
+srun: job 511065 has been allocated resources
+============================================================
+PART A: vis_nolights ablations (compute-sanitizer --tool memcheck)
+============================================================
+--- no_blas_break ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1538d7605200 (lo32=0xd7605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_no_blas_break.cu:591
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x1538d7605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1538d7605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_no_blas_break.cu:591
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x1538d7605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1538d7605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_no_blas_break.cu:591
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x1538d7605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1538d7605200 of size 96 bytes
+--- no_tlas_ret ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x146471605200 (lo32=0x71605200 POS)
+========= ERROR SUMMARY: 0 errors
+--- blas_one_prim ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x148347605200 (lo32=0x47605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_blas_one_prim.cu:587
+=========     by thread (0,0,1) in block (52,103,14)
+=========     Address 0x148347605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x148347605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_blas_one_prim.cu:587
+=========     by thread (1,0,1) in block (52,103,14)
+=========     Address 0x148347605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x148347605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_blas_one_prim.cu:587
+=========     by thread (2,0,1) in block (52,103,14)
+=========     Address 0x148347605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x148347605200 of size 96 bytes
+--- blas_no_aabb ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1477b1605200 (lo32=0xb1605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_blas_no_aabb.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x1477b1605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1477b1605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_blas_no_aabb.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x1477b1605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1477b1605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s6_blas_no_aabb.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x1477b1605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1477b1605200 of size 96 bytes
+
+============================================================
+PART B: Standalone repro_minimal.cu (NEST=7,9,10,11)
+============================================================
+--- repro_minimal NEST=7 ---
+OK NEST=7
+========= ERROR SUMMARY: 0 errors
+--- repro_minimal NEST=9 ---
+OK NEST=9
+========= ERROR SUMMARY: 0 errors
+--- repro_minimal NEST=10 ---
+OK NEST=10
+========= ERROR SUMMARY: 0 errors
+--- repro_minimal NEST=11 ---
+OK NEST=11
+========= ERROR SUMMARY: 0 errors
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step6_out.txt ===

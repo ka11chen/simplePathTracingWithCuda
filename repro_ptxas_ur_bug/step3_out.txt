@@ -1,0 +1,401 @@
+=== Toolchain / Environment ===
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2024 NVIDIA Corporation
+Built on Tue_Oct_29_23:50:19_PDT_2024
+Cuda compilation tools, release 12.6, V12.6.85
+Build cuda_12.6.r12.6/compiler.35059454_0
+
+=== Generating Step 3 temporary source variants ===
+Generated all Step 3 temporary .cu variants cleanly.
+
+=== Building Step 3 variants on login node ===
+
+=== SASS check: verify lightCount UR & epilogue reuse in dbg variants ===
+--- SASS check: dbg_fm_inloop ---
+25:        /*0060*/                   ISETP.GE.AND P0, PT, R0, UR4, PT ;                                      /* 0x0000000400007c0c */
+1418:        /*00c0*/                   ISETP.GE.AND P0, PT, R11, UR9, PT ;                                     /* 0x000000090b007c0c */
+1424:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                       /* 0x0000000802007c0c */
+1430:        /*0120*/                   ISETP.GE.OR P0, PT, R0, UR4, P0 ;                                       /* 0x0000000400007c0c */
+1712:        /*09f0*/                   BSSY B11, 0x17ec0 ;                                                     /* 0x000174c0000b7945 */
+1748:        /*0b10*/                   ULDC UR8, c[0x0][0x288] ;                                               /* 0x0000a20000087ab9 */
+3170:        /*3780*/                   LDC R4, c[0x0][0x288] ;                                                 /* 0x0000a200ff047b82 */
+3304:        /*3bb0*/                   ISETP.GE.AND P1, PT, R9, UR8, PT ;                                      /* 0x0000000809007c0c */
+3346:        /*3d00*/                   LDC R51, c[0x0][0x288] ;                                                /* 0x0000a200ff337b82 */
+8322:        /*d880*/                   LDC R9, c[0x0][0x288] ;                                                 /* 0x0000a200ff097b82 */
+9646:        /*101e0*/                   BSSY B9, 0x14860 ;                                                     /* 0x0000467000097945 */
+11322:        /*13640*/                   LDC R2, c[0x0][0x288] ;                                                /* 0x0000a200ff027b82 */
+11432:        /*139b0*/                   ULDC UR4, c[0x0][0x288] ;                                              /* 0x0000a20000047ab9 */
+11434:        /*139c0*/                   ISETP.GE.AND P0, PT, R45, UR4, PT ;                                    /* 0x000000042d007c0c */
+11462:        /*13aa0*/                   ULDC UR4, c[0x0][0x288] ;                                              /* 0x0000a20000047ab9 */
+11900:        /*14850*/                   BSYNC B9 ;                                                             /* 0x0000000000097941 */
+11976:        /*14ab0*/                   ISETP.GE.AND P0, PT, R59, UR4, PT ;                                    /* 0x000000043b007c0c */
+13152:        /*16f70*/                   LDC R10, c[0x0][0x288] ;                                               /* 0x0000a200ff0a7b82 */
+13640:        /*17eb0*/                   BSYNC B11 ;                                                            /* 0x00000000000b7941 */
+13646:        /*17ee0*/                   LDC.64 R6, c[0x0][0x2f8] ;                                             /* 0x0000be00ff067b82 */
+13686:        /*18020*/                   LDC.64 R4, c[0x0][0x2f8] ;                                             /* 0x0000be00ff047b82 */
+13702:        /*180a0*/                   LDC.64 R4, c[0x0][0x2f8] ;                                             /* 0x0000be00ff047b82 */
+13768:        /*182b0*/                   ULDC UR5, c[0x0][0x0] ;                                                /* 0x0000000000057ab9 */
+--- SASS check: dbg_efba_inloop ---
+25:        /*0060*/                   ISETP.GE.AND P0, PT, R0, UR4, PT ;                                  /* 0x0000000400007c0c */
+1418:        /*00c0*/                   ISETP.GE.AND P0, PT, R11, UR9, PT ;                                 /* 0x000000090b007c0c */
+1424:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                   /* 0x0000000802007c0c */
+1430:        /*0120*/                   ISETP.GE.OR P0, PT, R0, UR4, P0 ;                                   /* 0x0000000400007c0c */
+1844:        /*0e10*/                   BSSY B9, 0x27fc0 ;                                                  /* 0x000271a000097945 */
+1872:        /*0ef0*/                   ULDC UR8, c[0x0][0x288] ;                                           /* 0x0000a20000087ab9 */
+3604:        /*4510*/                   LDC R2, c[0x0][0x288] ;                                             /* 0x0000a200ff027b82 */
+3886:        /*4de0*/                   ISETP.GE.AND P1, PT, R6, UR8, PT ;                                  /* 0x0000000806007c0c */
+3928:        /*4f30*/                   LDC R47, c[0x0][0x288] ;                                            /* 0x0000a200ff2f7b82 */
+4704:        /*6770*/                   ISETP.GE.AND P0, PT, R21, UR4, PT ;                                 /* 0x0000000415007c0c */
+5026:        /*7180*/                   ISETP.GE.AND P0, PT, R21, UR4, PT ;                                 /* 0x0000000415007c0c */
+5400:        /*7d30*/                   ISETP.GE.AND P0, PT, R21, UR4, PT ;                                 /* 0x0000000415007c0c */
+5650:        /*8500*/                   ISETP.GE.AND P0, PT, R21, UR4, PT ;                                 /* 0x0000000415007c0c */
+5830:        /*8aa0*/                   ISETP.GE.AND P0, PT, R21, UR4, PT ;                                 /* 0x0000000415007c0c */
+6566:        /*a1a0*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+6888:        /*abb0*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+7262:        /*b760*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+7512:        /*bf30*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+7692:        /*c4d0*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+14192:        /*18ff0*/                   LDC R38, c[0x0][0x288] ;                                           /* 0x0000a200ff267b82 */
+18280:        /*20fb0*/                   BSSY B11, 0x21080 ;                                                /* 0x000000c0000b7945 */
+18304:        /*21070*/                   BSYNC B11 ;                                                        /* 0x00000000000b7941 */
+18422:        /*21420*/                   LDC R2, c[0x0][0x288] ;                                            /* 0x0000a200ff027b82 */
+18610:        /*21a00*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+18612:        /*21a10*/                   ISETP.GE.AND P0, PT, R4, UR4, PT ;                                 /* 0x0000000404007c0c */
+18704:        /*21cf0*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+19714:        /*23c80*/                   ISETP.GE.AND P0, PT, R88, UR4, PT ;                                /* 0x0000000458007c0c */
+20842:        /*25fc0*/                   LDC R2, c[0x0][0x288] ;                                            /* 0x0000a200ff027b82 */
+21014:        /*26520*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+21864:        /*27fb0*/                   BSYNC B9 ;                                                         /* 0x0000000000097941 */
+--- SASS check: dbg_efba_iters ---
+25:        /*0060*/                   ISETP.GE.AND P0, PT, R0, UR4, PT ;                                  /* 0x0000000400007c0c */
+1418:        /*00c0*/                   ISETP.GE.AND P0, PT, R11, UR9, PT ;                                 /* 0x000000090b007c0c */
+1424:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                   /* 0x0000000802007c0c */
+1430:        /*0120*/                   ISETP.GE.OR P0, PT, R0, UR4, P0 ;                                   /* 0x0000000400007c0c */
+1844:        /*0e10*/                   BSSY B9, 0x28450 ;                                                  /* 0x0002763000097945 */
+1876:        /*0f10*/                   ULDC UR10, c[0x0][0x288] ;                                          /* 0x0000a200000a7ab9 */
+3608:        /*4530*/                   LDC R2, c[0x0][0x288] ;                                             /* 0x0000a200ff027b82 */
+3908:        /*4e90*/                   ISETP.GE.AND P1, PT, R26, UR10, PT ;                                /* 0x0000000a1a007c0c */
+3938:        /*4f80*/                   LDC R25, c[0x0][0x288] ;                                            /* 0x0000a200ff197b82 */
+3996:        /*5150*/                   LDC R11, c[0x0][0x288] ;                                            /* 0x0000a200ff0b7b82 */
+4764:        /*6950*/                   ISETP.GE.AND P0, PT, R48, UR4, PT ;                                 /* 0x0000000430007c0c */
+5088:        /*7370*/                   ISETP.GE.AND P0, PT, R42, UR4, PT ;                                 /* 0x000000042a007c0c */
+5464:        /*7f30*/                   ISETP.GE.AND P0, PT, R48, UR4, PT ;                                 /* 0x0000000430007c0c */
+5718:        /*8720*/                   ISETP.GE.AND P0, PT, R48, UR4, PT ;                                 /* 0x0000000430007c0c */
+5900:        /*8cd0*/                   ISETP.GE.AND P0, PT, R48, UR4, PT ;                                 /* 0x0000000430007c0c */
+6636:        /*a3d0*/                   ISETP.GE.AND P0, PT, R40, UR4, PT ;                                 /* 0x0000000428007c0c */
+6960:        /*adf0*/                   ISETP.GE.AND P0, PT, R42, UR4, PT ;                                 /* 0x000000042a007c0c */
+7336:        /*b9b0*/                   ISETP.GE.AND P0, PT, R40, UR4, PT ;                                 /* 0x0000000428007c0c */
+7590:        /*c1a0*/                   ISETP.GE.AND P0, PT, R40, UR4, PT ;                                 /* 0x0000000428007c0c */
+7772:        /*c750*/                   ISETP.GE.AND P0, PT, R40, UR4, PT ;                                 /* 0x0000000428007c0c */
+14296:        /*19330*/                   LDC R30, c[0x0][0x288] ;                                           /* 0x0000a200ff1e7b82 */
+18398:        /*21360*/                   BSSY B11, 0x21430 ;                                                /* 0x000000c0000b7945 */
+18422:        /*21420*/                   BSYNC B11 ;                                                        /* 0x00000000000b7941 */
+18540:        /*217d0*/                   LDC R2, c[0x0][0x288] ;                                            /* 0x0000a200ff027b82 */
+18728:        /*21db0*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+18730:        /*21dc0*/                   ISETP.GE.AND P0, PT, R4, UR4, PT ;                                 /* 0x0000000404007c0c */
+18822:        /*220a0*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+19828:        /*24010*/                   ISETP.GE.AND P0, PT, R88, UR4, PT ;                                /* 0x0000000458007c0c */
+20990:        /*26460*/                   LDC R2, c[0x0][0x288] ;                                            /* 0x0000a200ff027b82 */
+21162:        /*269c0*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+--- SASS check: log_nni_nopost ---
+25:        /*0060*/                   ISETP.GE.AND P0, PT, R0, UR4, PT ;                                  /* 0x0000000400007c0c */
+1418:        /*00c0*/                   ISETP.GE.AND P0, PT, R11, UR9, PT ;                                 /* 0x000000090b007c0c */
+1424:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                   /* 0x0000000802007c0c */
+1430:        /*0120*/                   ISETP.GE.OR P0, PT, R0, UR4, P0 ;                                   /* 0x0000000400007c0c */
+1844:        /*0e10*/                   BSSY B9, 0x27cc0 ;                                                  /* 0x00026ea000097945 */
+1872:        /*0ef0*/                   ULDC UR8, c[0x0][0x288] ;                                           /* 0x0000a20000087ab9 */
+3602:        /*4500*/                   LDC R2, c[0x0][0x288] ;                                             /* 0x0000a200ff027b82 */
+3810:        /*4b80*/                   ISETP.GE.AND P1, PT, R8, UR8, PT ;                                  /* 0x0000000808007c0c */
+4616:        /*64b0*/                   ISETP.GE.AND P0, PT, R24, UR4, PT ;                                 /* 0x0000000418007c0c */
+4938:        /*6ec0*/                   ISETP.GE.AND P0, PT, R24, UR4, PT ;                                 /* 0x0000000418007c0c */
+5314:        /*7a80*/                   ISETP.GE.AND P0, PT, R24, UR4, PT ;                                 /* 0x0000000418007c0c */
+5564:        /*8250*/                   ISETP.GE.AND P0, PT, R24, UR4, PT ;                                 /* 0x0000000418007c0c */
+5744:        /*87f0*/                   ISETP.GE.AND P0, PT, R24, UR4, PT ;                                 /* 0x0000000418007c0c */
+6486:        /*9f20*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+6808:        /*a930*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+7184:        /*b4f0*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+7434:        /*bcc0*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+7614:        /*c260*/                   ISETP.GE.AND P0, PT, R6, UR4, PT ;                                  /* 0x0000000406007c0c */
+14108:        /*18d50*/                   LDC R40, c[0x0][0x288] ;                                           /* 0x0000a200ff287b82 */
+18192:        /*20cf0*/                   BSSY B11, 0x20dc0 ;                                                /* 0x000000c0000b7945 */
+18216:        /*20db0*/                   BSYNC B11 ;                                                        /* 0x00000000000b7941 */
+18334:        /*21160*/                   LDC R2, c[0x0][0x288] ;                                            /* 0x0000a200ff027b82 */
+18524:        /*21750*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+18526:        /*21760*/                   ISETP.GE.AND P0, PT, R4, UR4, PT ;                                 /* 0x0000000404007c0c */
+18618:        /*21a40*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+19618:        /*23980*/                   ISETP.GE.AND P0, PT, R88, UR4, PT ;                                /* 0x0000000458007c0c */
+20746:        /*25cc0*/                   LDC R2, c[0x0][0x288] ;                                            /* 0x0000a200ff027b82 */
+20918:        /*26220*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+21768:        /*27cb0*/                   BSYNC B9 ;                                                         /* 0x0000000000097941 */
+21776:        /*27cf0*/                   ULDC.64 UR8, c[0x0][0x2f8] ;                                       /* 0x0000be0000087ab9 */
+
+=== Running Step 3 GPU tests in ONE single srun allocation ===
+srun: job 510944 queued and waiting for resources
+srun: job 510944 has been allocated resources
+--- GPU / Driver Info ---
+name, driver_version
+NVIDIA H100 80GB HBM3, 550.127.08
+
+============================================================
+TEST 1: dbg_fm_inloop (3x native + 1x compute-sanitizer)
+============================================================
+--- dbg_fm_inloop native run 1 ---
+[HOST_PTRS] d_lights=0x14d757605200 (lo32=0x57605200 POS) d_xyzTable=0x14d757609200 (lo32=0x57609200 POS)
+[HOST_BUF] d_accumX=0x14d757800000 d_accumY=0x14d757c00000 d_accumZ=0x14d75c800000 d_counts=0x14d75cc00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.230223 Msamples_per_s=96.074005
+--- dbg_fm_inloop native run 2 ---
+[HOST_PTRS] d_lights=0x153b31605200 (lo32=0x31605200 POS) d_xyzTable=0x153b31609200 (lo32=0x31609200 POS)
+[HOST_BUF] d_accumX=0x153b31800000 d_accumY=0x153b31c00000 d_accumZ=0x153b36800000 d_counts=0x153b36c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.230388 Msamples_per_s=96.004850
+--- dbg_fm_inloop native run 3 ---
+[HOST_PTRS] d_lights=0x14ece9605200 (lo32=0xe9605200 NEG) d_xyzTable=0x14ece9609200 (lo32=0xe9609200 NEG)
+[HOST_BUF] d_accumX=0x14ece9800000 d_accumY=0x14ece9c00000 d_accumZ=0x14ecee800000 d_counts=0x14eceec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.229625 Msamples_per_s=96.324162
+--- dbg_fm_inloop compute-sanitizer ---
+========= COMPUTE-SANITIZER
+[HOST_PTRS] d_lights=0x14e657605200 (lo32=0x57605200 POS) d_xyzTable=0x14e657609200 (lo32=0x57609200 POS)
+[HOST_BUF] d_accumX=0x14e657800000 d_accumY=0x14e657c00000 d_accumZ=0x14e65c800000 d_counts=0x14e65cc00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=15.547497 Msamples_per_s=1.422634
+========= ERROR SUMMARY: 0 errors
+
+============================================================
+TEST 2: dbg_efba_inloop (8x native + 2x compute-sanitizer)
+============================================================
+--- dbg_efba_inloop native run 1 ---
+[HOST_PTRS] d_lights=0x147c81605200 (lo32=0x81605200 NEG) d_xyzTable=0x147c81609200 (lo32=0x81609200 NEG)
+[HOST_BUF] d_accumX=0x147c81800000 d_accumY=0x147c81c00000 d_accumZ=0x147c86800000 d_counts=0x147c86c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.486032 Msamples_per_s=45.508090
+--- dbg_efba_inloop native run 2 ---
+[HOST_PTRS] d_lights=0x14e699605200 (lo32=0x99605200 NEG) d_xyzTable=0x14e699609200 (lo32=0x99609200 NEG)
+[HOST_BUF] d_accumX=0x14e699800000 d_accumY=0x14e699c00000 d_accumZ=0x14e69e800000 d_counts=0x14e69ec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.485985 Msamples_per_s=45.512531
+--- dbg_efba_inloop native run 3 ---
+[HOST_PTRS] d_lights=0x154009605200 (lo32=0x09605200 POS) d_xyzTable=0x154009609200 (lo32=0x09609200 POS)
+[HOST_BUF] d_accumX=0x154009800000 d_accumY=0x154009c00000 d_accumZ=0x15400e800000 d_counts=0x15400ec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.489052 Msamples_per_s=45.227101
+--- dbg_efba_inloop native run 4 ---
+[HOST_PTRS] d_lights=0x152291605200 (lo32=0x91605200 NEG) d_xyzTable=0x152291609200 (lo32=0x91609200 NEG)
+[HOST_BUF] d_accumX=0x152291800000 d_accumY=0x152291c00000 d_accumZ=0x152296800000 d_counts=0x152296c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.485534 Msamples_per_s=45.554757
+--- dbg_efba_inloop native run 5 ---
+[HOST_PTRS] d_lights=0x1504f1605200 (lo32=0xf1605200 NEG) d_xyzTable=0x1504f1609200 (lo32=0xf1609200 NEG)
+[HOST_BUF] d_accumX=0x1504f1800000 d_accumY=0x1504f1c00000 d_accumZ=0x1504f6800000 d_counts=0x1504f6c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.485505 Msamples_per_s=45.557531
+--- dbg_efba_inloop native run 6 ---
+[HOST_PTRS] d_lights=0x148409605200 (lo32=0x09605200 POS) d_xyzTable=0x148409609200 (lo32=0x09609200 POS)
+[HOST_BUF] d_accumX=0x148409800000 d_accumY=0x148409c00000 d_accumZ=0x14840e800000 d_counts=0x14840ec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.486244 Msamples_per_s=45.488275
+--- dbg_efba_inloop native run 7 ---
+[HOST_PTRS] d_lights=0x147d71605200 (lo32=0x71605200 POS) d_xyzTable=0x147d71609200 (lo32=0x71609200 POS)
+[HOST_BUF] d_accumX=0x147d71800000 d_accumY=0x147d71c00000 d_accumZ=0x147d76800000 d_counts=0x147d76c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.485973 Msamples_per_s=45.513640
+--- dbg_efba_inloop native run 8 ---
+[HOST_PTRS] d_lights=0x148e9f605200 (lo32=0x9f605200 NEG) d_xyzTable=0x148e9f609200 (lo32=0x9f609200 NEG)
+[HOST_BUF] d_accumX=0x148e9f800000 d_accumY=0x148e9fc00000 d_accumZ=0x148ea4800000 d_counts=0x148ea4c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.486090 Msamples_per_s=45.502731
+--- dbg_efba_inloop compute-sanitizer run 1 ---
+========= COMPUTE-SANITIZER
+[HOST_PTRS] d_lights=0x1478a9605200 (lo32=0xa9605200 NEG) d_xyzTable=0x1478a9609200 (lo32=0xa9609200 NEG)
+[HOST_BUF] d_accumX=0x1478a9800000 d_accumY=0x1478a9c00000 d_accumZ=0x1478ae800000 d_counts=0x1478aec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=17.544755 Msamples_per_s=1.260684
+========= ERROR SUMMARY: 0 errors
+--- dbg_efba_inloop compute-sanitizer run 2 ---
+========= COMPUTE-SANITIZER
+[HOST_PTRS] d_lights=0x14a259605200 (lo32=0x59605200 POS) d_xyzTable=0x14a259609200 (lo32=0x59609200 POS)
+[HOST_BUF] d_accumX=0x14a259800000 d_accumY=0x14a259c00000 d_accumZ=0x14a25e800000 d_counts=0x14a25ec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=17.538727 Msamples_per_s=1.261118
+========= ERROR SUMMARY: 0 errors
+
+============================================================
+TEST 3: dbg_efba_iters (8x native — catches BOTH i>=4 AND iters==1)
+============================================================
+--- dbg_efba_iters native run 1 ---
+[HOST_PTRS] d_lights=0x152ad7605200 (lo32=0xd7605200 NEG) d_xyzTable=0x152ad7609200 (lo32=0xd7609200 NEG)
+[HOST_BUF] d_accumX=0x152ad7800000 d_accumY=0x152ad7c00000 d_accumZ=0x152adc800000 d_counts=0x152adcc00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.498504 Msamples_per_s=44.369511
+--- dbg_efba_iters native run 2 ---
+[HOST_PTRS] d_lights=0x14fe39605200 (lo32=0x39605200 POS) d_xyzTable=0x14fe39609200 (lo32=0x39609200 POS)
+[HOST_BUF] d_accumX=0x14fe39800000 d_accumY=0x14fe39c00000 d_accumZ=0x14fe3e800000 d_counts=0x14fe3ec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.499064 Msamples_per_s=44.319799
+--- dbg_efba_iters native run 3 ---
+[HOST_PTRS] d_lights=0x1454a1605200 (lo32=0xa1605200 NEG) d_xyzTable=0x1454a1609200 (lo32=0xa1609200 NEG)
+[HOST_BUF] d_accumX=0x1454a1800000 d_accumY=0x1454a1c00000 d_accumZ=0x1454a6800000 d_counts=0x1454a6c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.499087 Msamples_per_s=44.317687
+--- dbg_efba_iters native run 4 ---
+[HOST_PTRS] d_lights=0x151709605200 (lo32=0x09605200 POS) d_xyzTable=0x151709609200 (lo32=0x09609200 POS)
+[HOST_BUF] d_accumX=0x151709800000 d_accumY=0x151709c00000 d_accumZ=0x15170e800000 d_counts=0x15170ec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.499130 Msamples_per_s=44.313912
+--- dbg_efba_iters native run 5 ---
+[HOST_PTRS] d_lights=0x153de1605200 (lo32=0xe1605200 NEG) d_xyzTable=0x153de1609200 (lo32=0xe1609200 NEG)
+[HOST_BUF] d_accumX=0x153de1800000 d_accumY=0x153de1c00000 d_accumZ=0x153de6800000 d_counts=0x153de6c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.498481 Msamples_per_s=44.371592
+--- dbg_efba_iters native run 6 ---
+[HOST_PTRS] d_lights=0x14db31605200 (lo32=0x31605200 POS) d_xyzTable=0x14db31609200 (lo32=0x31609200 POS)
+[HOST_BUF] d_accumX=0x14db31800000 d_accumY=0x14db31c00000 d_accumZ=0x14db36800000 d_counts=0x14db36c00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.498455 Msamples_per_s=44.373925
+--- dbg_efba_iters native run 7 ---
+[HOST_PTRS] d_lights=0x149ed9605200 (lo32=0xd9605200 NEG) d_xyzTable=0x149ed9609200 (lo32=0xd9609200 NEG)
+[HOST_BUF] d_accumX=0x149ed9800000 d_accumY=0x149ed9c00000 d_accumZ=0x149ede800000 d_counts=0x149edec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.499132 Msamples_per_s=44.313759
+--- dbg_efba_iters native run 8 ---
+[HOST_PTRS] d_lights=0x147759605200 (lo32=0x59605200 POS) d_xyzTable=0x147759609200 (lo32=0x59609200 POS)
+[HOST_BUF] d_accumX=0x147759800000 d_accumY=0x147759c00000 d_accumZ=0x14775e800000 d_counts=0x14775ec00000
+[G_DBG_OOB] hit=0 total=0 i=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+[G_DBG_ITER] hit=0 total=0 iters=0 nLights=0x00000000 (0) mask=0x00000000 tid=(0,0,0) bid=(0,0,0)
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.499054 Msamples_per_s=44.320640
+
+============================================================
+TEST 4: ASLR correlation on unmodified kernels (compute-sanitizer)
+============================================================
+--- log_efba compute-sanitizer run 1 ---
+[HOST_PTRS] d_lights=0x14ac93605200 (lo32=0x93605200 NEG) d_xyzTable=0x14ac93609200 (lo32=0x93609200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- log_efba compute-sanitizer run 2 ---
+[HOST_PTRS] d_lights=0x14f8bf605200 (lo32=0xbf605200 NEG) d_xyzTable=0x14f8bf609200 (lo32=0xbf609200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- log_efba compute-sanitizer run 3 ---
+[HOST_PTRS] d_lights=0x14eeb5605200 (lo32=0xb5605200 NEG) d_xyzTable=0x14eeb5609200 (lo32=0xb5609200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- log_efba compute-sanitizer run 4 ---
+[HOST_PTRS] d_lights=0x1491a9605200 (lo32=0xa9605200 NEG) d_xyzTable=0x1491a9609200 (lo32=0xa9609200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- log_nni compute-sanitizer run 1 ---
+[HOST_PTRS] d_lights=0x153241605200 (lo32=0x41605200 POS) d_xyzTable=0x153241609200 (lo32=0x41609200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x153241605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x153241605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x153241605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x153241605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x153241605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x153241605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (7,0,1) in block (43,97,5)
+=========     Address 0x153241605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x153241605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (2,1,1) in block (43,97,5)
+=========     Address 0x153241605264 is out of bounds
+--- log_nni compute-sanitizer run 2 ---
+[HOST_PTRS] d_lights=0x145caf605200 (lo32=0xaf605200 NEG) d_xyzTable=0x145caf609200 (lo32=0xaf609200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- log_nni compute-sanitizer run 3 ---
+[HOST_PTRS] d_lights=0x155041605200 (lo32=0x41605200 POS) d_xyzTable=0x155041609200 (lo32=0x41609200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x155041605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x155041605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x155041605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x155041605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x155041605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x155041605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (7,0,1) in block (43,97,5)
+=========     Address 0x155041605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x155041605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni.cu:596
+=========     by thread (2,1,1) in block (43,97,5)
+=========     Address 0x155041605264 is out of bounds
+--- log_nni compute-sanitizer run 4 ---
+[HOST_PTRS] d_lights=0x14fb81605200 (lo32=0x81605200 NEG) d_xyzTable=0x14fb81609200 (lo32=0x81609200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- log_nni_nopost compute-sanitizer run 1 ---
+[HOST_PTRS] d_lights=0x145967605200 (lo32=0x67605200 POS) d_xyzTable=0x145967609200 (lo32=0x67609200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni_nopost.cu:596
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x145967605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x145967605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni_nopost.cu:596
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x145967605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x145967605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni_nopost.cu:596
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x145967605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x145967605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni_nopost.cu:596
+=========     by thread (7,0,1) in block (43,97,5)
+=========     Address 0x145967605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x145967605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_nni_nopost.cu:596
+=========     by thread (2,1,1) in block (43,97,5)
+=========     Address 0x145967605264 is out of bounds
+--- log_nni_nopost compute-sanitizer run 2 ---
+[HOST_PTRS] d_lights=0x14e8ab605200 (lo32=0xab605200 NEG) d_xyzTable=0x14e8ab609200 (lo32=0xab609200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- log_nni_nopost compute-sanitizer run 3 ---
+[HOST_PTRS] d_lights=0x145edd605200 (lo32=0xdd605200 NEG) d_xyzTable=0x145edd609200 (lo32=0xdd609200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- log_nni_nopost compute-sanitizer run 4 ---
+[HOST_PTRS] d_lights=0x148e89605200 (lo32=0x89605200 NEG) d_xyzTable=0x148e89609200 (lo32=0x89609200 NEG)
+========= ERROR SUMMARY: 0 errors
+srun: First task exited 5s ago
+srun: StepId=510944.0 task 0: exited
+srun: Terminating StepId=510944.0
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step3_out.txt ===

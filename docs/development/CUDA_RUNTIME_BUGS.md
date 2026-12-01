@@ -12,7 +12,7 @@ This document records the CUDA runtime bugs encountered while bringing up `rende
 | # | Symptom | Root Cause | Fix | Commit |
 |---|---|---|---|---|
 | 1 | `CUDA error: operation not supported on global/shared address space` (`cudaErrorInvalidAddressSpace`, error 717) on kernel launch | Non-inlined device helpers + generic address-space pointer resolution across local/global/constant frames (`static __constant__ GpuSceneView`) | Mark device helpers `__device__ __forceinline__`, pass `GpuSceneView` by value (removing `static __constant__`), add `__launch_bounds__(128)` | `9a66219` |
-| 2 | Intermittent `illegal memory access`; deterministic `Invalid __global__ read` at `d_lights + 0x64` (`lights[4].center.y`) under `compute-sanitizer --tool memcheck` | **`ptxas` `sm_90` backend codegen bug (`-O2`/`-O3`)** — `-Xptxas -O0` passes 10/10 on identical PTX; exact hardware state of `UR8`/`R6` still under live `cuda-gdb` verification (see [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md)) | Load `lightCount` per-lane at kernel entry from a 32-element `const volatile int` device array (`d_lightCount`) into per-thread `R` registers; derive `pinnedMaxDepth` from it; split `intersectSphereDistance` to drop unused normal math inside light loops | `670461a` |
+| 2 | Intermittent `illegal memory access`; ASLR-dependent `Invalid __global__ read` at `d_lights + 0x64` (`lights[4].center.y`) under `compute-sanitizer --tool memcheck` | **`ptxas` `sm_90` / Hopper `BSYNC` + `UR` bug (`-O1`/`-O2`/`-O3`)** — epilogue `ULDC` after outer `BSYNC` executes early and overwrites the warp-uniform register (`UR8`/`UR5`) holding `scene.lightCount` while 10 lanes remain in `tracePath`; isolated to early `return false;` inside `visibilityTest`'s nested TLAS `while`/`for` loop (see [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md)) | Load `lightCount` per-lane at kernel entry from a 32-element `const volatile int` device array (`d_lightCount`) into per-thread `R` registers; derive `pinnedMaxDepth` from it (also proven sufficient alone via `vA` bisect) | `670461a` |
 
 ---
 
@@ -48,31 +48,27 @@ Device helper functions in `src/gpu_render.cu` were marked only `__device__` (no
   - Address: `d_lights + 0x64` (`100` bytes = `lights[4].center.y`, 5 bytes past the 96-byte 4-light buffer `4 * sizeof(GpuLightSource)`)
   - Exact 10 divergent threads of block `(43, 97, 5)` on bounce 3 (after hitting `backWall` and running `sampleNEE` on bounce 2).
 
-#### Why it was intermittent without `compute-sanitizer`
-`cudaMalloc` pads small allocations like `d_lights` (96 bytes) to a 512-byte alignment block. Reading `lights[4]` (`+0x60..+0x77`) therefore did not immediately fault in hardware—it read uninitialized leftover VRAM. Only when that leftover VRAM happened to form a valid sphere intersection did `best.lightIdx` become `4`, causing `evalLightIntensity` to read a garbage `lutOffset` and crash out-of-bounds in `customLuts`.
+#### Why it was intermittent (~50% of runs, both natively and under `compute-sanitizer`)
+In `-O3` / `-Xptxas -O1` builds, `ptxas` stores `scene.lightCount` (`= 4`) in `UR8` and reuses `UR8` in the epilogue (after the outer `BSYNC B9`) to hold a 64-bit `cudaMalloc` pointer (`scene.xyzTable` in `ptxO1`, `d_counts` in `-O3`). When other lanes of warp `z=1` escape past the outer `BSYNC` early and overwrite `UR8`, the loop exit comparison `ISETP.GE.AND P1, PT, R6, UR8, PT` performs a **signed** 32-bit comparison against `lo32(ptr)`:
+- When Linux ASLR places the pointer with bit 31 = `0` (`(int32_t)lo32 > 4`, ~50% of runs): `4 >= UR8` is **false** → `i` reaches `4`, triggering an immediate `Invalid __global__ read` at `d_lights + 0x64` (`+0x60` in `ptxO1`) under `compute-sanitizer`, and walking off mapped GPU memory (`illegal memory access`) natively.
+- When bit 31 = `1` (`(int32_t)lo32 < 0`, ~50% of runs): `1 >= UR8` is **true** → the light loop exits silently after 1 iteration with `0` memcheck errors (silently dropping lights 1–3 on bounce 3).
+- Under `--use_fast_math`, `ptxas` holds `lightCount` in `UR5` and overwrites `UR5` in the epilogue with `blockDim.x = 8` (always positive `> 4`), making the fault 100% deterministic regardless of ASLR.
 
-### Diagnosis (Proving It Was a `ptxas` Bug)
+### Diagnosis (Proving Root Cause & Isolating the Exact Trigger)
 1. **CPU ASan/UBSan check**: Compiling `src/gpu_scene.cu` and `src/gpu_render.cu` against a CPU mock harness with `-fsanitize=address,undefined` passed with zero out-of-bounds accesses in both FP32 and `-DGPU_DOUBLE`.
 2. **Compiler optimization bisection**:
-   - `nvcc -O0` **still failed** — because `nvcc -O0` only lowers host compiler optimization while leaving `ptxas` at `-O3`.
-   - `nvcc -O3 -Xptxas -O2` **still failed**.
-   - `nvcc -O3 -Xptxas -O0` **passed 10/10 runs** cleanly.
-3. **SASS disassembly (`cuobjdump -sass /tmp/gpu_render_efba1c8.o`)**:
-   In the pre-fix `-O3 -lineinfo` build (`efba1c8`), the faulting loop (`0x45c0..0x4dc0`) compiles to:
-   ```sass
-   /*0ef0*/   ULDC UR8, c[0x0][0x288] ;                        // BEFORE tracePath loop: UR8 = scene.lightCount (= 4)
-   ...
-   /*45c0*/   IMAD.MOV.U32 R6, RZ, RZ, RZ ;                    // R6 = 0
-   /*4640*/   LDC.64 R2, c[0x0][0x280] ;                       // scene.lights reloaded fresh from param bank
-   /*4650*/   IMAD.WIDE R2, R6, 0x18, R2 ;                     // addr = lights + R6 * 24
-   /*4660*/   LDG.E R42, desc[UR6][R2.64+0x4] ;                // FAULTING PC (+0x4660): d_lights + 0x64 (R6 == 4)
-   ...
-   /*4d80*/   IADD3 R6, R6, 0x1, RZ ;                          // R6 += 1 (only write to R6 in loop)
-   /*4da0*/   ISETP.GE.AND P1, PT, R6, UR8, PT ;               // loop exit test: i (R6) >= UR8
-   /*4dc0*/   @!P1 BRA 0x4600 ;                                // only jump to 0x4600 in the entire binary
-   ```
-   - Follow-up static SASS checks (documented in full in [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md)) ruled out both C++ UB and our initial hypothesis that epilogue `27d80` bypassed `BSYNC B9` (`0d70` is `maxDepth < 1`, never taken, and all `tracePath` exits branch to `27d40: BSYNC B9`).
-   - Exact live hardware register values (`R6`, `UR8`, and warp lane PCs at `+0x4660`) can be captured directly via `repro_ptxas_ur_bug/probe_registers.sh`.
+   - `nvcc -O0` **still failed** (host `-O0`, `ptxas` remains `-O3`).
+   - `nvcc -O3 -Xptxas -O2` and **`-Xptxas -O1`** **still failed**.
+   - `nvcc -O3 --use_fast_math` **still failed** (with `0` `CALL`s in `intersectSceneLights` and `UR5`/`B11`).
+   - `nvcc -O3 -Xptxas -O0` **passed 10/10 runs** cleanly on identical `cicc -O3` PTX.
+3. **Bit-level VMM proof (`ptxO1` & `efba1c8`)**:
+   In `ptxO1`, `UR8` is written **only twice** in the entire 10,784-instruction binary: `00f40: ULDC UR8, c[0x0][0x288]` (`lightCount = 4`) before the loop, and `285e0: ULDC.64 UR8, c[0x0][0x2f8]` (`scene.xyzTable`) strictly **after** `28570: BSYNC B9`. Using CUDA VMM (`cuMemAddressReserve`) on the unmodified `ptxO1` binary (zero kernel changes, `d_lights` `NEG`):
+   - `d_xyzTable = 0x700000000004` (`lo32 = 4`) → **`0 errors`**
+   - `d_xyzTable = 0x700000000008` (`lo32 = 8`) → **`Invalid __global__ read` at `d_lights + 0x60` (`i = 4`), exact same 10 threads**
+4. **Trigger isolation (`BMOV` ruled out; narrowed to 1 line in `visibilityTest`)**:
+   - Branchless `rayXsegmentIntersection` (`fm_no_bmov`) eliminated all `BMOV` barrier spills (`0` `BMOV`s in the entire kernel) yet still failed identically.
+   - Replacing the single early return `if (anyHitObjectBlas(...)) return false;` inside `visibilityTest`'s nested TLAS `while`/`for` loop with `if (anyHitObjectBlas(...)) occluded = true;` (`no_tlas_ret`) flipped **FAIL → PASS (`0 errors`)** while keeping **12 barriers** (`B0..B11`), `0` `BMOV`s, `UR5` overwritten with `blockDim.x = 8` in the epilogue, and identical physics/rays/bounces.
+   - Full SASS audits, VMM proofs, and ablation tables are documented in [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md).
 
 ### Why Simpler Workarounds Fail
 - **`#pragma unroll 1` alone**: Does not stop `ptxas` from holding `scene.lightCount` in `UR8`.
@@ -107,16 +103,18 @@ Device helper functions in `src/gpu_render.cu` were marked only `__device__` (no
 ## Guidelines to Avoid Repeating These Issues
 
 1. **Watch out for kernel-parameter loop bounds in heavily divergent kernels on `sm_90`**:
-   Any loop whose upper bound is a uniform kernel parameter (`c[0x0]`) and whose body contains divergent control flow (`BSSY`/`BSYNC`) or IEEE FP32 slow-path calls (`sqrtf` / `/` without `--use_fast_math`) is vulnerable to `ptxas` `UR` live-range bugs at `-O2`/`-O3`. Derive such loop bounds from `pinnedLightCount` (or `pinnedLightCount - scene.lightCount` as a zero-valued per-thread offset) at the top of the kernel so they stay in per-thread `R` registers.
-2. **Keep device helpers `__device__ __forceinline__` and avoid `static __constant__` structs** passed alongside complex local/global pointer graphs.
-3. **Always distinguish `nvcc -O0` from `-Xptxas -O0` when debugging**:
+   Any loop whose upper bound is a uniform kernel parameter (`c[0x0]`) held in a uniform register (`UR`) across deeply nested divergent control flow (`BSSY`/`BSYNC`/`BREAK`, especially multi-level early returns from nested `while`/`for` loops) is vulnerable to `ptxas` `sm_90` `BSYNC` + `UR` corruption at `-Xptxas -O1`/`-O2`/`-O3` — even with `--use_fast_math` and zero `BMOV` barrier spills. Derive such loop bounds from `pinnedLightCount` (or `pinnedLightCount - scene.lightCount` as a zero-valued per-thread offset) at the top of the kernel so they stay in per-thread `R` registers.
+2. **Beware ASLR false passes when testing `UR` corruption under `compute-sanitizer`**:
+   When an epilogue overwrites a loop-bound `UR` with a 64-bit `cudaMalloc` pointer, ~50% of runs get `(int32_t)lo32 < 0` and silently exit the loop early with `0` memcheck errors. Always verify either via multiple runs (logging pointer `lo32` sign), via CUDA VMM fixed address placement, or with `--use_fast_math` (which reuses `UR` for `blockDim.x > 0`).
+3. **Keep device helpers `__device__ __forceinline__` and avoid `static __constant__` structs** passed alongside complex local/global pointer graphs.
+4. **Always distinguish `nvcc -O0` from `-Xptxas -O0` when debugging**:
    - `nvcc -O0` only disables host optimization (`ptxas` remains at `-O3`).
    - To test whether a GPU fault is a `ptxas` backend optimization bug, compare:
      ```bash
      nvcc -O3 -Xptxas -O0 -lineinfo ...
      ```
-     against `-Xptxas -O2` / `-O3` under `compute-sanitizer --tool memcheck`.
-4. **Standard verification workflow on H100 after kernel changes**:
+     against `-Xptxas -O1` / `-O2` / `-O3` under `compute-sanitizer --tool memcheck`.
+5. **Standard verification workflow on H100 after kernel changes**:
    ```bash
    ./makeMakefile.sh example.c > Makefile
    make clean && make all

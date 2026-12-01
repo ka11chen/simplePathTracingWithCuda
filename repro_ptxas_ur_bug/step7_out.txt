@@ -1,0 +1,126 @@
+=== Generating efba1c8 + no_tlas_ret (1-line change ONLY) ===
+Generated .tmp_s7_efba_no_tlas_ret.cu cleanly.
+
+=== PART 1: Dump full SASS of no_tlas_ret (PASS) and vis_nolights (FAIL) ===
+Wrote no_tlas_ret_sass.txt (13854 lines)
+Wrote vis_nolights_sass.txt (13838 lines)
+
+=== PART 2: Build efba_no_tlas_ret (-O3 & -Xptxas -O1) + repro_minimal v3 ===
+
+=== PART 3: SASS check (lightCount UR & epilogue reuse) ===
+--- SASS: efba_ntr ---
+  insns=10688 bars=B0..B11 (12 total)
+  000c0: ISETP.GE.AND P0, PT, R11, UR9, PT ;
+  00ef0: ULDC UR8, c[0x0][0x288] ;
+  04da0: ISETP.GE.AND P1, PT, R6, UR8, PT ;
+  06500: ISETP.GE.AND P0, PT, R21, UR4, PT ;
+  06f10: ISETP.GE.AND P0, PT, R21, UR4, PT ;
+  07ac0: ISETP.GE.AND P0, PT, R21, UR4, PT ;
+  08290: ISETP.GE.AND P0, PT, R21, UR4, PT ;
+  08830: ISETP.GE.AND P0, PT, R21, UR4, PT ;
+  09f30: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  0a940: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  0b4f0: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  0bcc0: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  0c260: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  21910: ULDC UR4, c[0x0][0x288] ;
+  21920: ISETP.GE.AND P0, PT, R4, UR4, PT ;
+  21c30: ULDC UR4, c[0x0][0x288] ;
+  23bc0: ISETP.GE.AND P0, PT, R89, UR4, PT ;
+  26560: ULDC UR4, c[0x0][0x288] ;
+  28040: UISETP.GE.AND UP0, UPT, UR4, 0x1, UPT ;
+  epi 28020: ULDC UR4, c[0x0][0x300] ;
+  epi 28030: ULDC.64 UR8, c[0x0][0x2f8] ;
+  epi 28790: ULDC UR4, c[0x0][0x4] ;
+  epi 287a0: ULDC UR5, c[0x0][0x0] ;
+  epi 287d0: ULDC.64 UR8, c[0x0][0x328] ;
+  epi 28860: ULDC UR4, c[0x0][0x308] ;
+  epi 288a0: ULDC.64 UR4, c[0x0][0x320] ;
+  epi 28930: ULDC.64 UR4, c[0x0][0x330] ;
+  epi 28940: ULDC.64 UR8, c[0x0][0x338] ;
+--- SASS: ptxO1_ntr ---
+  insns=10792 bars=B0..B11 (12 total)
+  000f0: ISETP.GE.AND P0, PT, R0, UR7, PT ;
+  00f40: ULDC UR8, c[0x0][0x288] ;
+  04e90: ISETP.GE.AND P1, PT, R9, UR8, PT ;
+  066c0: ISETP.GE.AND P0, PT, R14, UR4, PT ;
+  06b90: ISETP.GE.AND P0, PT, R14, UR4, PT ;
+  07120: ISETP.GE.AND P0, PT, R41, UR4, PT ;
+  07d10: ISETP.GE.AND P0, PT, R14, UR4, PT ;
+  08530: ISETP.GE.AND P0, PT, R14, UR4, PT ;
+  08b00: ISETP.GE.AND P0, PT, R14, UR4, PT ;
+  0a290: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  0a750: ISETP.GE.AND P0, PT, R8, UR4, PT ;
+  0ace0: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  0b8d0: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  0c0d0: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  0c690: ISETP.GE.AND P0, PT, R6, UR4, PT ;
+  193e0: ULDC UR4, c[0x0][0x288] ;
+  19690: ULDC UR4, c[0x0][0x288] ;
+  21e30: ULDC UR4, c[0x0][0x288] ;
+  21e40: ISETP.GE.AND P0, PT, R36, UR4, PT ;
+  22160: ULDC UR4, c[0x0][0x288] ;
+  24110: ISETP.GE.AND P0, PT, R29, UR4, PT ;
+  26b00: ULDC UR4, c[0x0][0x288] ;
+  28660: UISETP.GE.AND UP0, UPT, UR4, 0x1, UPT ;
+  epi 28640: ULDC UR4, c[0x0][0x300] ;
+  epi 28650: ULDC.64 UR8, c[0x0][0x2f8] ;
+  epi 28da0: ULDC UR4, c[0x0][0x4] ;
+  epi 28db0: ULDC UR5, c[0x0][0x0] ;
+  epi 28e40: ULDC UR4, c[0x0][0x308] ;
+  epi 28e60: ULDC.64 UR4, c[0x0][0x320] ;
+  epi 28ed0: ULDC.64 UR4, c[0x0][0x328] ;
+  epi 28f30: ULDC.64 UR4, c[0x0][0x330] ;
+  epi 28f90: ULDC.64 UR4, c[0x0][0x338] ;
+--- SASS: repro3_O3 ---
+  insns=488 bars=B0..B7 (8 total)
+  000d0: ISETP.GE.AND P0, PT, R13, UR7, PT ;
+  00320: ISETP.GE.AND P3, PT, R8, UR5, PT ;
+  epi 00c40: ULDC.64 UR8, c[0x0][0x228] ;
+  epi 01050: ULDC UR8, c[0x0][0x248] ;
+  epi 01110: ULDC.64 UR8, c[0x0][0x230] ;
+  epi 01530: ULDC UR5, c[0x0][0x240] ;
+  epi 01580: ULDC.64 UR8, c[0x0][0x250] ;
+  epi 015c0: ULDC.64 UR10, c[0x0][0x258] ;
+  epi 01610: ULDC.64 UR8, c[0x0][0x260] ;
+  epi 01630: ULDC.64 UR10, c[0x0][0x268] ;
+--- SASS: repro3_fm ---
+  insns=368 bars=B0..B7 (8 total)
+  000d0: ISETP.GE.AND P0, PT, R13, UR7, PT ;
+  00340: ISETP.GE.AND P5, PT, R0, UR5, PT ;
+  epi 00b60: ULDC.64 UR8, c[0x0][0x228] ;
+  epi 00f70: ULDC UR8, c[0x0][0x248] ;
+  epi 01030: ULDC.64 UR8, c[0x0][0x230] ;
+  epi 01450: ULDC UR5, c[0x0][0x240] ;
+  epi 014a0: ULDC.64 UR8, c[0x0][0x250] ;
+  epi 014e0: ULDC.64 UR10, c[0x0][0x258] ;
+  epi 01530: ULDC.64 UR8, c[0x0][0x260] ;
+  epi 01550: ULDC.64 UR10, c[0x0][0x268] ;
+
+=== PART 4: Running Step 7 GPU tests in ONE single srun allocation ===
+srun: job 511093 queued and waiting for resources
+srun: job 511093 has been allocated resources
+============================================================
+TEST 1: efba_no_tlas_ret (-O3 & -Xptxas -O1) with d_xyzTable lo32=0x08 (POS)
+============================================================
+--- efba_ntr ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14c819605200 (lo32=0x19605200 POS)
+========= ERROR SUMMARY: 0 errors
+--- ptxO1_ntr ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14eab1605200 (lo32=0xb1605200 NEG)
+========= ERROR SUMMARY: 0 errors
+
+============================================================
+TEST 2: Standalone repro_minimal.cu v3 (VMM positive pointers)
+============================================================
+--- repro3_O3 ---
+OK USE_EARLY_RET=1
+========= ERROR SUMMARY: 0 errors
+--- repro3_fm ---
+OK USE_EARLY_RET=1
+========= ERROR SUMMARY: 0 errors
+--- repro3_fm_noret ---
+OK USE_EARLY_RET=0
+========= ERROR SUMMARY: 0 errors
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step7_out.txt ===

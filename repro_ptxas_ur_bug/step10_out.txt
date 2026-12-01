@@ -1,0 +1,300 @@
+=== Generating Step 10 delta-debug variants (from vis_nolights: 0 BMOVs, FAIL) ===
+Generated 6 Step 10 variants cleanly.
+
+=== PART 1: Exact SASS windows in vis_nolights (FAIL) vs tlas_1level (PASS) ===
+--- vis_nolights (FAIL) ---
+  11550: @!P0 BRA 0x14130 ;
+  11580: BSSY B4, 0x132e0 ;
+  11590: PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x0 ;
+  115b0: ISETP.LT.OR P0, PT, R46, RZ, !P0 ;
+  115c0: @P0 BRA 0x132d0 ;
+  115e0: STL [R1+0x80], R46 ;
+  11710: IADD3 R49, R1, 0x80, RZ ;
+  11740: LDL R51, [R49+-0x4] ;
+  117c0: BSSY B3, 0x132a0 ;
+  11980: PLOP3.LUT P0, PT, P0, P1, PT, 0xa2, 0x0 ;
+  119a0: @P0 BRA 0x13290 ;
+  119c0: ISETP.GT.AND P0, PT, R72, RZ, PT ;
+  119d0: @P0 BRA 0x11a90 ;
+  119e0: ISETP.GT.AND P0, PT, R69, 0x1f, PT ;
+  119f0: BSSY B5, 0x11a80 ;
+  11a10: @P0 BRA 0x11a70 ;
+  11a40: IADD3 R48, R69, 0x1, RZ ;
+  11a50: STL [R49+-0x4], R50 ;
+  11a60: STL [R49], R70 ;
+  11a70: BSYNC B5 ;
+  11a80: BRA 0x13290 ;
+  11ab0: BSSY B5, 0x13280 ;
+  131b0: BSYNC B7 ;
+  131c0: ISETP.GT.AND P0, PT, R48, RZ, PT ;
+  131d0: @P0 BRA 0x11b90 ;
+  131e0: PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x0 ;
+  131f0: BSYNC B6 ;
+  13200: @!P0 BREAK B5 ;
+  13210: @!P0 BREAK B3 ;
+  13220: PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x0 ;
+  13230: @!P0 BRA 0x132d0 ;
+  13240: IADD3 R67, R67, 0x1, RZ ;
+  13250: ISETP.GE.AND P0, PT, R67, R72, PT ;
+  13260: @!P0 BRA 0x11ac0 ;
+  13270: BSYNC B5 ;
+  13280: IADD3 R48, R69, -0x1, RZ ;
+  13290: BSYNC B3 ;
+  132a0: ISETP.GT.AND P0, PT, R48, RZ, PT ;
+  132b0: @P0 BRA 0x11710 ;
+  132c0: PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x0 ;
+  132d0: BSYNC B4 ;
+  132f0: @P1 BRA 0x14130 ;
+--- tlas_1level (PASS) ---
+  114e0: @!P0 BRA 0x140b0 ;
+  11510: BSSY B3, 0x13260 ;
+  11520: PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x0 ;
+  11540: ISETP.LT.OR P1, PT, R46, RZ, !P1 ;
+  11550: @P1 BRA 0x13250 ;
+  11570: STL [R1+0x80], R46 ;
+  116a0: IADD3 R48, R1, 0x80, RZ ;
+  116d0: LDL R49, [R48+-0x4] ;
+  11750: BSSY B4, 0x13210 ;
+  118f0: IADD3 R49, R3, -0x1, RZ ;
+  11900: PLOP3.LUT P0, PT, P0, P1, PT, 0xa2, 0x0 ;
+  11910: @P0 BRA 0x13200 ;
+  11930: BSSY B5, 0x131d0 ;
+  11940: ISETP.GT.AND P0, PT, R73, RZ, PT ;
+  11950: @P0 BRA 0x119f0 ;
+  11960: ISETP.GT.AND P0, PT, R3, 0x1f, PT ;
+  11970: PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x0 ;
+  11980: @P0 BRA 0x131c0 ;
+  119c0: STL [R48+-0x4], R51 ;
+  119d0: STL [R48], R71 ;
+  119e0: BRA 0x131c0 ;
+  11a20: IADD3 R49, R71, R68, RZ ;
+  11a80: BSSY B6, 0x13150 ;
+  11a90: PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x0 ;
+  11aa0: ISETP.GE.AND P1, PT, R46, RZ, PT ;
+  11ab0: @!P1 BRA 0x13140 ;
+  11ac0: STL [R1], R46 ;
+  13160: IADD3 R49, R3, -0x1, RZ ;
+  13170: @!P0 BRA 0x131c0 ;
+  13180: IADD3 R68, R68, 0x1, RZ ;
+  13190: ISETP.GE.AND P0, PT, R68, R73, PT ;
+  131a0: @!P0 BRA 0x11a10 ;
+  131b0: PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x0 ;
+  131c0: BSYNC B5 ;
+  131d0: @!P1 BREAK B4 ;
+  131e0: PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x0 ;
+  131f0: @!P1 BRA 0x13250 ;
+  13200: BSYNC B4 ;
+  13210: ISETP.GT.AND P0, PT, R49, RZ, PT ;
+  13230: @P0 BRA 0x116a0 ;
+  13240: PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x0 ;
+  13250: BSYNC B3 ;
+  13270: @P0 BRA 0x140b0 ;
+
+=== PART 2: Build Step 10 variants (--use_fast_math) + SASS inspection ===
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu(1151): warning #550-D: variable "preN1" was set but never used
+      GpuComplex preN1{}, preN2{};
+                 ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu(1151): warning #550-D: variable "preN2" was set but never used
+      GpuComplex preN1{}, preN2{};
+                          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu(1152): warning #550-D: variable "preObjIdx" was set but never used
+      int preObjIdx = -1;
+          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu(1153): warning #550-D: variable "preL" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu(1153): warning #550-D: variable "preV" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                      ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu(1153): warning #550-D: variable "preN" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                              ^
+
+[d1_no_light_hit] insns=5400 bars=B0..B10(11) BMOV=0 CALL=10
+  lightCount: 00aa0: ULDC UR5, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (3)
+    14870: ULDC UR5, c[0x0][0x0] ;
+    14970: ULDC.64 UR4, c[0x0][0x320] ;
+    149f0: ULDC.64 UR4, c[0x0][0x330] ;
+[d2_no_sss] insns=5392 bars=B0..B10(11) BMOV=0 CALL=20
+  lightCount: 00b30: ULDC UR5, c[0x0][0x288] ;
+  lightCount: 036f0: ULDC UR4, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (5)
+    147e0: ULDC UR4, c[0x0][0x4] ;
+    147f0: ULDC UR5, c[0x0][0x0] ;
+    148d0: ULDC UR4, c[0x0][0x308] ;
+    148f0: ULDC.64 UR4, c[0x0][0x320] ;
+    14970: ULDC.64 UR4, c[0x0][0x330] ;
+[d3_no_nee_math] insns=5184 bars=B0..B10(11) BMOV=0 CALL=10
+  lightCount: 00b80: ULDC UR5, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (3)
+    13b00: ULDC UR5, c[0x0][0x0] ;
+    13c00: ULDC.64 UR4, c[0x0][0x320] ;
+    13c90: ULDC.64 UR4, c[0x0][0x330] ;
+[d4_no_rr] insns=6200 bars=B0..B10(11) BMOV=0 CALL=20
+  lightCount: 00b40: ULDC UR5, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (3)
+    17a60: ULDC UR5, c[0x0][0x0] ;
+    17b70: ULDC.64 UR4, c[0x0][0x320] ;
+    17be0: ULDC.64 UR4, c[0x0][0x330] ;
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu(1124): warning #550-D: variable "preN1" was set but never used
+      GpuComplex preN1{}, preN2{};
+                 ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu(1124): warning #550-D: variable "preN2" was set but never used
+      GpuComplex preN1{}, preN2{};
+                          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu(1125): warning #550-D: variable "preObjIdx" was set but never used
+      int preObjIdx = -1;
+          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu(1126): warning #550-D: variable "preL" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu(1126): warning #550-D: variable "preV" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                      ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu(1126): warning #550-D: variable "preN" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu(1127): warning #550-D: variable "isSpecularBounce" was set but never used
+      bool isSpecularBounce = true;
+           ^
+
+[d5_all_stripped] insns=3344 bars=B0..B10(11) BMOV=0 CALL=0
+  lightCount: 00aa0: ULDC UR8, c[0x0][0x288] ;
+  lightCount: 03740: ULDC UR4, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (7)
+    0c940: ULDC UR4, c[0x0][0x310] ;
+    0cde0: ULDC UR4, c[0x0][0x4] ;
+    0ce20: ULDC.64 UR8, c[0x0][0x328] ;
+    0cee0: ULDC UR4, c[0x0][0x308] ;
+    0cf00: ULDC.64 UR4, c[0x0][0x320] ;
+    0cf70: ULDC.64 UR4, c[0x0][0x330] ;
+    0cf90: ULDC.64 UR8, c[0x0][0x338] ;
+[d6_no_blackbody] insns=5312 bars=B0..B10(11) BMOV=0 CALL=4
+  lightCount: 00b10: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (2)
+    14320: ULDC.64 UR8, c[0x0][0x328] ;
+    14490: ULDC.64 UR8, c[0x0][0x338] ;
+
+=== PART 3: Running Step 10 GPU tests in ONE single srun allocation ===
+srun: job 511153 queued and waiting for resources
+srun: job 511153 has been allocated resources
+--- d1_no_light_hit ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x154d9f605200 (lo32=0x9f605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x37b0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x154d9f605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x154d9f605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x37b0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x154d9f605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x154d9f605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x37b0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d1_no_light_hit.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x154d9f605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x154d9f605200 of size 96 bytes
+--- d2_no_sss ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x152a31605200 (lo32=0x31605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d2_no_sss.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x152a31605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x152a31605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d2_no_sss.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x152a31605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x152a31605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d2_no_sss.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x152a31605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x152a31605200 of size 96 bytes
+--- d3_no_nee_math ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x152217605200 (lo32=0x17605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38b0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d3_no_nee_math.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x152217605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x152217605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38b0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d3_no_nee_math.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x152217605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x152217605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38b0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d3_no_nee_math.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x152217605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x152217605200 of size 96 bytes
+--- d4_no_rr ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1533c9605200 (lo32=0xc9605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3860 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d4_no_rr.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x1533c9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1533c9605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3860 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d4_no_rr.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x1533c9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1533c9605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3860 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d4_no_rr.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x1533c9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1533c9605200 of size 96 bytes
+--- d5_all_stripped ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x147589605200 (lo32=0x89605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x147589605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x147589605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x147589605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x147589605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d5_all_stripped.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x147589605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x147589605200 of size 96 bytes
+--- d6_no_blackbody ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14fedf605200 (lo32=0xdf605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d6_no_blackbody.cu:580
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x14fedf605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14fedf605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d6_no_blackbody.cu:580
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x14fedf605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14fedf605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s10_d6_no_blackbody.cu:580
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x14fedf605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14fedf605200 of size 96 bytes
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step10_out.txt ===

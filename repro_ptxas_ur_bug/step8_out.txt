@@ -1,0 +1,129 @@
+=== Generating tlas_break_1level variant (from vis_nolights: 0 BMOVs, FAIL) ===
+Generated .tmp_s8_tlas_1level.cu cleanly.
+
+=== PART 1: Exact BSSY/BSYNC/BREAK/BRA diff: vis_nolights (FAIL) vs no_tlas_ret (PASS) ===
+vis_nolights (FAIL): 265 barrier/EXIT ops; no_tlas_ret (PASS): 263 barrier/EXIT ops
+--- replace ---
+  - FAIL 11580: BSSY B4, 0x132e0 ;
+  - FAIL 117c0: BSSY B3, 0x132a0 ;
+  - FAIL 119f0: BSSY B5, 0x11a80 ;
+  - FAIL 11a70: BSYNC B5 ;
+  - FAIL 11ab0: BSSY B5, 0x13280 ;
+  + PASS 115a0: BSSY B8, 0x13310 ;
+  + PASS 11670: BSSY B7, 0x132e0 ;
+--- replace ---
+  - FAIL 11c30: BSSY B7, 0x131c0 ;
+  - FAIL 11e60: BSSY B8, 0x11ef0 ;
+  - FAIL 11ee0: BSYNC B8 ;
+  - FAIL 11f20: BSSY B8, 0x131a0 ;
+  + PASS 11b00: BSSY B5, 0x13290 ;
+  + PASS 11b90: BSSY B4, 0x13270 ;
+  + PASS 11ca0: BSSY B3, 0x13230 ;
+  + PASS 11ed0: BSSY B9, 0x11f60 ;
+  + PASS 11f50: BSYNC B9 ;
+--- insert ---
+  + PASS 122b0: BSSY B11, 0x125a0 ;
+  + PASS 12590: BSYNC B11 ;
+  + PASS 125c0: @!P0 BREAK B10 ;
+  + PASS 125d0: @!P0 BREAK B9 ;
+  + PASS 125e0: @!P0 BREAK B3 ;
+  + PASS 12840: @!P0 BREAK B10 ;
+  + PASS 12850: @!P0 BREAK B9 ;
+  + PASS 12860: @!P0 BREAK B3 ;
+  + PASS 12aa0: @P0 BREAK B10 ;
+  + PASS 12ab0: @P0 BREAK B9 ;
+  + PASS 12ac0: @P0 BREAK B3 ;
+  + PASS 12d70: @P0 BREAK !P2, B10 ;
+  + PASS 12d80: @P0 BREAK !P2, B9 ;
+  + PASS 12d90: @P0 BREAK !P2, B3 ;
+  + PASS 13180: @P0 BREAK !P2, B10 ;
+  + PASS 13190: @P0 BREAK !P2, B9 ;
+  + PASS 131a0: @P0 BREAK !P2, B3 ;
+--- delete ---
+  - FAIL 12550: @!P0 BREAK B9 ;
+  - FAIL 12560: @!P0 BREAK B8 ;
+  - FAIL 12570: @!P0 BREAK B7 ;
+  - FAIL 127d0: @!P1 BREAK B9 ;
+  - FAIL 127e0: @!P1 BREAK B8 ;
+  - FAIL 127f0: @!P1 BREAK B7 ;
+  - FAIL 12a30: @P0 BREAK B9 ;
+  - FAIL 12a40: @P0 BREAK B8 ;
+  - FAIL 12a50: @P0 BREAK B7 ;
+  - FAIL 12d00: @P1 BREAK !P2, B9 ;
+  - FAIL 12d10: @P1 BREAK !P2, B8 ;
+  - FAIL 12d20: @P1 BREAK !P2, B7 ;
+  - FAIL 13110: @P1 BREAK !P2, B9 ;
+  - FAIL 13120: @P1 BREAK !P2, B8 ;
+  - FAIL 13130: @P1 BREAK !P2, B7 ;
+--- insert ---
+  + PASS 13220: BSYNC B3 ;
+  + PASS 13260: BSYNC B4 ;
+  + PASS 13280: BSYNC B5 ;
+  + PASS 132a0: BSYNC B6 ;
+  + PASS 132d0: BSYNC B7 ;
+--- delete ---
+  - FAIL 131b0: BSYNC B7 ;
+  - FAIL 131f0: BSYNC B6 ;
+  - FAIL 13200: @!P0 BREAK B5 ;
+  - FAIL 13210: @!P0 BREAK B3 ;
+  - FAIL 13270: BSYNC B5 ;
+  - FAIL 13290: BSYNC B3 ;
+  - FAIL 132d0: BSYNC B4 ;
+
+=== PART 2: Build tlas_1level + repro_minimal v4 ===
+
+=== PART 3: SASS check (barriers, lightCount UR, epilogue overwrite) ===
+--- SASS: tlas_1level ---
+  insns=6208 bars=B0..B10 (11 total) BREAK=57
+  000c0: ISETP.GE.AND P0, PT, R11, UR9, PT ;
+  00b20: ULDC UR5, c[0x0][0x288] ;
+  03ad0: ISETP.GE.AND P1, PT, R6, UR5, PT ;
+  epi 17b00: ULDC UR4, c[0x0][0x4] ;
+  epi 17b10: ULDC UR5, c[0x0][0x0] ;
+  epi 17b40: ULDC.64 UR8, c[0x0][0x328] ;
+  epi 17bf0: ULDC UR4, c[0x0][0x308] ;
+  epi 17c10: ULDC.64 UR4, c[0x0][0x320] ;
+  epi 17c90: ULDC.64 UR4, c[0x0][0x330] ;
+  epi 17cb0: ULDC.64 UR8, c[0x0][0x338] ;
+--- SASS: repro4_O3 ---
+  insns=656 bars=B0..B9 (10 total) BREAK=11
+  000d0: ISETP.GE.AND P0, PT, R11, UR7, PT ;
+  00630: ISETP.GE.AND P5, PT, R2, UR8, PT ;
+  epi 01680: ULDC.64 UR6, c[0x0][0x230] ;
+  epi 01b20: ULDC UR6, c[0x0][0x248] ;
+  epi 01be0: ULDC.64 UR6, c[0x0][0x230] ;
+  epi 01ff0: ULDC UR6, c[0x0][0x240] ;
+  epi 02040: ULDC.64 UR6, c[0x0][0x250] ;
+  epi 02080: ULDC.64 UR8, c[0x0][0x258] ;
+  epi 020d0: ULDC.64 UR6, c[0x0][0x260] ;
+  epi 020f0: ULDC.64 UR8, c[0x0][0x268] ;
+--- SASS: repro4_fm ---
+  insns=520 bars=B0..B9 (10 total) BREAK=11
+  000d0: ISETP.GE.AND P0, PT, R21, UR7, PT ;
+  00660: ISETP.GE.AND P6, PT, R0, UR8, PT ;
+  epi 01480: ULDC.64 UR6, c[0x0][0x230] ;
+  epi 01920: ULDC UR6, c[0x0][0x248] ;
+  epi 019e0: ULDC.64 UR6, c[0x0][0x230] ;
+  epi 01df0: ULDC UR6, c[0x0][0x240] ;
+  epi 01e40: ULDC.64 UR6, c[0x0][0x250] ;
+  epi 01e50: ULDC.64 UR8, c[0x0][0x258] ;
+  epi 01ed0: ULDC.64 UR6, c[0x0][0x260] ;
+  epi 01ef0: ULDC.64 UR8, c[0x0][0x268] ;
+
+=== PART 4: Running Step 8 GPU tests in ONE single srun allocation ===
+srun: job 511118 queued and waiting for resources
+srun: job 511118 has been allocated resources
+--- tlas_1level (compute-sanitizer) ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1507f1605200 (lo32=0xf1605200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- repro4_O3 ---
+OK USE_EARLY_RET=1
+========= ERROR SUMMARY: 0 errors
+--- repro4_fm ---
+OK USE_EARLY_RET=1
+========= ERROR SUMMARY: 0 errors
+--- repro4_fm_noret ---
+OK USE_EARLY_RET=0
+========= ERROR SUMMARY: 0 errors
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step8_out.txt ===

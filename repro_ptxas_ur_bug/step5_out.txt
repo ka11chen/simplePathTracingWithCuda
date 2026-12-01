@@ -1,0 +1,421 @@
+=== Generating Step 5 temporary source variants ===
+Generated all 6 Step 5 temporary .cu variants cleanly.
+
+=== PART 1: Epilogue of Step 3 dbg_efba_inloop / dbg_fm_inloop + full .nv.info tail ===
+--- dbg_efba_inloop_sass.txt: epilogue UR / BSYNC mentions (tail) ---
+481:        /*0ef0*/                   ULDC UR8, c[0x0][0x288] ;                                           /* 0x0000a20000087ab9 */
+6623:        /*cee0*/                   ULDC.64 UR10, c[0x4][0x8] ;                                         /* 0x01000200000a7ab9 */
+6789:        /*d410*/                   ULDC.64 UR10, c[0x4][0x8] ;                                         /* 0x01000200000a7ab9 */
+7527:        /*eb20*/                   ULDC.64 UR10, c[0x4][0x8] ;                                         /* 0x01000200000a7ab9 */
+7689:        /*f030*/                   ULDC.64 UR10, c[0x4][0x8] ;                                         /* 0x01000200000a7ab9 */
+10447:        /*14660*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16277:        /*1fc90*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16427:        /*20140*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16431:        /*20160*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16441:        /*201b0*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16451:        /*20200*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16551:        /*20520*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16719:        /*20a60*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16771:        /*20c00*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16777:        /*20c30*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16811:        /*20d40*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+16913:        /*21070*/                   BSYNC B11 ;                                                        /* 0x00000000000b7941 */
+20473:        /*27fb0*/                   BSYNC B9 ;                                                         /* 0x0000000000097941 */
+20481:        /*27ff0*/                   ULDC.64 UR10, c[0x0][0x2f8] ;                                      /* 0x0000be00000a7ab9 */
+20719:        /*28760*/                   ULDC UR5, c[0x0][0x0] ;                                            /* 0x0000000000057ab9 */
+20725:        /*28790*/                   ULDC.64 UR10, c[0x0][0x328] ;                                      /* 0x0000ca00000a7ab9 */
+20771:        /*28900*/                   ULDC.64 UR10, c[0x0][0x338] ;                                      /* 0x0000ce00000a7ab9 */
+21081:        /*292b0*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+21313:        /*299f0*/                   BSYNC B11 ;                                                        /* 0x00000000000b7941 */
+21335:        /*29aa0*/                   BSYNC B10 ;                                                        /* 0x00000000000a7941 */
+--- dbg_fm_inloop_sass.txt: epilogue UR / BSYNC mentions (tail) ---
+9:        /*0030*/                   ULDC UR5, c[0x0][0x4] ;                                                 /* 0x0000010000057ab9 */
+11:        /*0040*/                   ULDC.64 UR8, c[0x0][0x308] ;                                            /* 0x0000c20000087ab9 */
+43:        /*0140*/                   ULDC UR5, c[0x0][0x318] ;                                               /* 0x0000c60000057ab9 */
+357:        /*0b10*/                   ULDC UR8, c[0x0][0x288] ;                                               /* 0x0000a20000087ab9 */
+10509:        /*14850*/                   BSYNC B9 ;                                                             /* 0x0000000000097941 */
+10513:        /*14870*/                   BSYNC B10 ;                                                            /* 0x00000000000a7941 */
+12249:        /*17eb0*/                   BSYNC B11 ;                                                            /* 0x00000000000b7941 */
+12377:        /*182b0*/                   ULDC UR5, c[0x0][0x0] ;                                                /* 0x0000000000057ab9 */
+12383:        /*182e0*/                   ULDC.64 UR10, c[0x0][0x328] ;                                          /* 0x0000ca00000a7ab9 */
+12429:        /*18450*/                   ULDC.64 UR10, c[0x0][0x338] ;                                          /* 0x0000ce00000a7ab9 */
+--- Full .nv.info attributes (skipping KPARAM_INFO) ---
+>>> .nv.info non-KPARAM: efba <<<
+	<0x1>
+	Attribute:	EIATTR_CUDA_API_VERSION
+	Format:	EIFMT_SVAL
+	Value:	0x7e 
+	<0x2>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0xa	Offset  : 0x128	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x3>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x9	Offset  : 0x120	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x4>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x8	Offset  : 0x118	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x5>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x7	Offset  : 0x110	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x6>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x6	Offset  : 0x10c	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x7>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x5	Offset  : 0x108	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x8>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x4	Offset  : 0x104	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x9>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x3	Offset  : 0x100	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x10>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x2	Offset  : 0xfc	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x11>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x1	Offset  : 0xf8	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x12>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x0	Offset  : 0x0	Size    : 0xf8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x13>
+>>> .nv.info non-KPARAM: ptxO1 <<<
+	<0x1>
+	Attribute:	EIATTR_CUDA_API_VERSION
+	Format:	EIFMT_SVAL
+	Value:	0x7e 
+	<0x2>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0xa	Offset  : 0x128	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x3>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x9	Offset  : 0x120	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x4>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x8	Offset  : 0x118	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x5>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x7	Offset  : 0x110	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x6>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x6	Offset  : 0x10c	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x7>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x5	Offset  : 0x108	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x8>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x4	Offset  : 0x104	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x9>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x3	Offset  : 0x100	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x10>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x2	Offset  : 0xfc	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x11>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x1	Offset  : 0xf8	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x12>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x0	Offset  : 0x0	Size    : 0xf8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x13>
+>>> .nv.info non-KPARAM: ptxO0 <<<
+	<0x1>
+	Attribute:	EIATTR_CUDA_API_VERSION
+	Format:	EIFMT_SVAL
+	Value:	0x7e 
+	<0x2>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0xa	Offset  : 0x128	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x3>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x9	Offset  : 0x120	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x4>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x8	Offset  : 0x118	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x5>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x7	Offset  : 0x110	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x6>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x6	Offset  : 0x10c	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x7>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x5	Offset  : 0x108	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x8>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x4	Offset  : 0x104	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x9>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x3	Offset  : 0x100	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x10>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x2	Offset  : 0xfc	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x11>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x1	Offset  : 0xf8	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x12>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x0	Offset  : 0x0	Size    : 0xf8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x13>
+>>> .nv.info non-KPARAM: fm_nobmov <<<
+	<0x1>
+	Attribute:	EIATTR_CUDA_API_VERSION
+	Format:	EIFMT_SVAL
+	Value:	0x7e 
+	<0x2>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0xa	Offset  : 0x128	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x3>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x9	Offset  : 0x120	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x4>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x8	Offset  : 0x118	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x5>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x7	Offset  : 0x110	Size    : 0x8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x6>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x6	Offset  : 0x10c	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x7>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x5	Offset  : 0x108	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x8>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x4	Offset  : 0x104	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x9>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x3	Offset  : 0x100	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x10>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x2	Offset  : 0xfc	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x11>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x1	Offset  : 0xf8	Size    : 0x4
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x12>
+	Attribute:	EIATTR_KPARAM_INFO
+	Format:	EIFMT_SVAL
+	Value:	Index : 0x0	Ordinal : 0x0	Offset  : 0x0	Size    : 0xf8
+		Pointee's logAlignment : 0x0	Space : 0x0	cbank : 0x1f	Parameter Space : CBANK	
+	<0x13>
+
+=== PART 2: Build Step 5 variants on login node ===
+
+=== PART 3: SASS check of all 6 Step 5 variants (lightCount UR, outer BSSY/BSYNC, epilogue overwrite, max B#) ===
+--- SASS: vis_stub ---
+  insns=4568 bars=B0..B7 (8 total) BMOV=0 lc_UR=UR6
+    009e0: ULDC.64 UR6, c[0x0][0x230] ;
+    00a20: MOV R25, UR6 ;
+    00a70: ULDC UR6, c[0x0][0x22c] ;
+    00b70: MOV R32, UR6 ;
+    00b80: ULDC UR6, c[0x0][0x288] ;
+    03b80: ISETP.GE.AND P1, PT, R11, UR6, PT ;
+    11480: ULDC UR6, c[0x0][0x4] ;
+    11550: IMAD R7, R8, UR6, R5 ;
+    11560: ULDC UR6, c[0x0][0x308] ;
+    11580: IMAD.WIDE R2, R7, UR6, R2 ;
+    11590: ULDC.64 UR6, c[0x0][0x320] ;
+    115d0: IADD3 R8, P0, R14.reuse, UR6, RZ ;
+    11620: ULDC.64 UR6, c[0x0][0x330] ;
+    11640: IADD3 R12, P0, R14.reuse, UR6, RZ ;
+--- SASS: vis_noblas ---
+  insns=5904 bars=B0..B7 (8 total) BMOV=0 lc_UR=UR5
+    009b0: ULDC.64 UR4, c[0x0][0x230] ;
+    00b20: MOV R6, UR5 ;
+    00b30: ULDC UR5, c[0x0][0x288] ;
+    03b40: ISETP.GE.AND P1, PT, R42, UR5, PT ;
+    167d0: ULDC UR5, c[0x0][0x0] ;
+    16890: IMAD R2, R3, UR5, R2 ;
+    168e0: ULDC.64 UR4, c[0x0][0x320] ;
+    16940: IADD3.X R9, R15.reuse, UR5, RZ, P0, !PT ;
+    16950: ULDC.64 UR4, c[0x0][0x330] ;
+    169c0: IADD3.X R13, R15.reuse, UR5, RZ, P0, !PT ;
+--- SASS: vis_nolights ---
+  insns=6216 bars=B0..B10 (11 total) BMOV=0 lc_UR=UR5
+    009c0: ULDC.64 UR4, c[0x0][0x230] ;
+    00b30: MOV R63, UR5 ;
+    00b40: ULDC UR5, c[0x0][0x288] ;
+    03af0: ISETP.GE.AND P1, PT, R7, UR5, PT ;
+    17ba0: ULDC UR5, c[0x0][0x0] ;
+    17c50: IMAD R2, R5, UR5, R2 ;
+    17cb0: ULDC.64 UR4, c[0x0][0x320] ;
+    17d10: IADD3.X R9, R15.reuse, UR5, RZ, P0, !PT ;
+    17d20: ULDC.64 UR4, c[0x0][0x330] ;
+    17d90: IADD3.X R13, R15.reuse, UR5, RZ, P0, !PT ;
+--- SASS: nee_stub ---
+  insns=4488 bars=B0..B7 (8 total) BMOV=0 lc_UR=UR6
+    009e0: ULDC.64 UR6, c[0x0][0x230] ;
+    00a50: IMAD.U32 R25, RZ, RZ, UR6 ;
+    00a70: ULDC UR6, c[0x0][0x22c] ;
+    00b50: IMAD.U32 R32, RZ, RZ, UR6 ;
+    00b70: ULDC UR6, c[0x0][0x288] ;
+    03b80: ISETP.GE.AND P1, PT, R11, UR6, PT ;
+    10f80: ULDC UR6, c[0x0][0x4] ;
+    11050: IMAD R7, R8, UR6, R5 ;
+    11060: ULDC UR6, c[0x0][0x308] ;
+    11080: IMAD.WIDE R2, R7, UR6, R2 ;
+    11090: ULDC.64 UR6, c[0x0][0x320] ;
+    110d0: IADD3 R8, P0, R14.reuse, UR6, RZ ;
+    11120: ULDC.64 UR6, c[0x0][0x330] ;
+    11140: IADD3 R12, P0, R14.reuse, UR6, RZ ;
+--- SASS: sync_nee ---
+  insns=6272 bars=B0..B10 (11 total) BMOV=0 lc_UR=UR5
+    009b0: ULDC.64 UR4, c[0x0][0x230] ;
+    00b10: MOV R64, UR5 ;
+    00b20: ULDC UR5, c[0x0][0x288] ;
+    03b00: ISETP.GE.AND P1, PT, R6, UR5, PT ;
+--- SASS: no_exit_inf ---
+  insns=6264 bars=B0..B10 (11 total) BMOV=0 lc_UR=UR5
+    009b0: ULDC.64 UR4, c[0x0][0x230] ;
+    00b10: MOV R64, UR5 ;
+    00b20: ULDC UR5, c[0x0][0x288] ;
+    03b00: ISETP.GE.AND P1, PT, R6, UR5, PT ;
+    17ea0: ULDC UR5, c[0x0][0x0] ;
+    17f30: IMAD R2, R5, UR5, R4 ;
+    17fb0: ULDC.64 UR4, c[0x0][0x320] ;
+    18020: IADD3.X R9, R15.reuse, UR5, RZ, P0, !PT ;
+    18030: ULDC.64 UR4, c[0x0][0x330] ;
+    180a0: IADD3.X R13, R15, UR5, RZ, P0, !PT ;
+
+=== PART 4: Running Step 5 GPU tests in ONE single srun allocation ===
+srun: job 511058 queued and waiting for resources
+srun: job 511058 has been allocated resources
+--- vis_stub ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x150939605200 (lo32=0x39605200 POS)
+========= ERROR SUMMARY: 0 errors
+--- vis_noblas ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1536b7605200 (lo32=0xb7605200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- vis_nolights ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x147ad9605200 (lo32=0xd9605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s5_vis_nolights.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x147ad9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x147ad9605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s5_vis_nolights.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x147ad9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x147ad9605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3820 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s5_vis_nolights.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x147ad9605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x147ad9605200 of size 96 bytes
+--- nee_stub ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14de37605200 (lo32=0x37605200 POS)
+========= ERROR SUMMARY: 0 errors
+--- sync_nee ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x149397605200 (lo32=0x97605200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- no_exit_inf ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x15093f605200 (lo32=0x3f605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3830 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s5_no_exit_inf.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x15093f605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x15093f605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3830 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s5_no_exit_inf.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x15093f605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x15093f605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3830 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s5_no_exit_inf.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x15093f605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x15093f605200 of size 96 bytes
+--- jit90 ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14be91605200 (lo32=0x91605200 NEG)
+========= Program hit cudaErrorUnsupportedPtxVersion (error 222) due to "the provided PTX was compiled with an unsupported toolchain." on CUDA API call to cudaLaunchKernel.
+========= Program hit cudaErrorUnsupportedPtxVersion (error 222) due to "the provided PTX was compiled with an unsupported toolchain." on CUDA API call to cudaGetLastError.
+========= ERROR SUMMARY: 2 errors
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step5_out.txt ===

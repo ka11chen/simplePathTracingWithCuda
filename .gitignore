@@ -16,3 +16,4 @@ Makefile
 Claude.md
 out*
 sppSweep
+benchResults/**/*.xyz

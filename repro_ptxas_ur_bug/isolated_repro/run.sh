@@ -1,8 +1,9 @@
 #!/bin/bash
 # Run script for the isolated reproduction
 #
-# Runs compute-sanitizer --tool memcheck on both variants.
-# Only the efba1c8 project version reproduces the bug.
+# To reproduce the bug:
+#   1. Build efba1c8_gpu_render.o (see build.sh)
+#   2. Link it into the full project and run compute-sanitizer
 #
 # Run on H100 (CUDA 12.6):
 #   ./run.sh
@@ -10,11 +11,15 @@
 set -euo pipefail
 
 echo "============================================================"
-echo "Test 1: repro_minimal_O3 (standalone - does NOT reproduce)"
+echo "Reproducing the UR clobber bug with efba1c8 gpu_render.cu"
 echo "============================================================"
-if compute-sanitizer --tool memcheck ./repro_minimal_O3 2>&1 | grep -q "ERROR SUMMARY: 0 errors"; then
-    echo "[PASS] repro_minimal - no errors (expected)"
-else
-    echo "[INFO] repro_minimal - errors detected (unexpected)"
-fi
-compute-sanitizer --tool memcheck ./repro_minimal_O3 2>&1 | grep -E "ERROR SUMMARY|Invalid __global__ read" | head -5 || true
+echo ""
+echo "To reproduce:"
+echo "  1. Copy efba1c8_gpu_render.cu into the project's src/"
+echo "  2. Build the full project: make"
+echo "  3. Run compute-sanitizer:"
+echo "     compute-sanitizer --tool memcheck ./bin/pathTracing --bench --spp 64 --seed 42"
+echo ""
+echo "Expected: Invalid __global__ read at renderSamplesKernel+0x4660,"
+echo "          address d_lights+0x64, thread block (43,97,5)"
+echo ""

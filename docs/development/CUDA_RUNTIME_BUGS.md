@@ -12,7 +12,7 @@ This document records the CUDA runtime bugs encountered while bringing up `rende
 | # | Symptom | Root Cause | Fix | Commit |
 |---|---|---|---|---|
 | 1 | `CUDA error: operation not supported on global/shared address space` (`cudaErrorInvalidAddressSpace`, error 717) on kernel launch | Non-inlined device helpers + generic address-space pointer resolution across local/global/constant frames (`static __constant__ GpuSceneView`) | Mark device helpers `__device__ __forceinline__`, pass `GpuSceneView` by value (removing `static __constant__`), add `__launch_bounds__(128)` | `9a66219` |
-| 2 | Intermittent `illegal memory access`; deterministic `Invalid __global__ read` at `d_lights + 0x64` (`lights[4].center.y`) under `compute-sanitizer --tool memcheck` | **`ptxas` `sm_90` codegen bug (`-O2`/`-O3`)**: `scene.lightCount` promoted into warp-uniform register `UR8` and clobbered across divergent `BSSY`/`BSYNC` + `CALL.REL.NOINC` paths | Load `lightCount` per-lane at kernel entry from a 32-element `const volatile int` device array (`d_lightCount`) into per-thread `R` registers; derive `pinnedMaxDepth` from it; split `intersectSphereDistance` to drop unused normal math inside light loops | `670461a` |
+| 2 | Intermittent `illegal memory access`; deterministic `Invalid __global__ read` at `d_lights + 0x64` (`lights[4].center.y`) under `compute-sanitizer --tool memcheck` | **`ptxas` `sm_90` backend codegen bug (`-O2`/`-O3`)** — `-Xptxas -O0` passes 10/10 on identical PTX; exact hardware state of `UR8`/`R6` still under live `cuda-gdb` verification (see [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md)) | Load `lightCount` per-lane at kernel entry from a 32-element `const volatile int` device array (`d_lightCount`) into per-thread `R` registers; derive `pinnedMaxDepth` from it; split `intersectSphereDistance` to drop unused normal math inside light loops | `670461a` |
 
 ---
 
@@ -57,25 +57,22 @@ Device helper functions in `src/gpu_render.cu` were marked only `__device__` (no
    - `nvcc -O0` **still failed** — because `nvcc -O0` only lowers host compiler optimization while leaving `ptxas` at `-O3`.
    - `nvcc -O3 -Xptxas -O2` **still failed**.
    - `nvcc -O3 -Xptxas -O0` **passed 10/10 runs** cleanly.
-3. **SASS disassembly (`cuobjdump --sass build/gpu_render.o`)**:
-   In the `-O3 -lineinfo` and `-Xptxas -O2` builds, `intersectSceneLights` compiled to:
+3. **SASS disassembly (`cuobjdump -sass /tmp/gpu_render_efba1c8.o`)**:
+   In the pre-fix `-O3 -lineinfo` build (`efba1c8`), the faulting loop (`0x45c0..0x4dc0`) compiles to:
    ```sass
-   /*4610*/  IMAD.MOV.U32 R6, RZ, RZ, RZ ;              // i = 0 (per-thread R6)
+   /*0ef0*/   ULDC UR8, c[0x0][0x288] ;                        // BEFORE tracePath loop: UR8 = scene.lightCount (= 4)
    ...
-   /*46b0*/  LDC.64 R2, c[0x0][0x280] ;                 // scene.lights reloaded fresh from param bank
-   /*46c0*/  IMAD.WIDE R2, R6, 0x18, R2 ;               // addr = lights + i * 24
-   /*46d0*/  LDG.E R37, desc[UR6][R2.64+0x4] ;          // FAULTING LOAD: R6 == 4 -> lights[4].center.y
+   /*45c0*/   IMAD.MOV.U32 R6, RZ, RZ, RZ ;                    // R6 = 0
+   /*4640*/   LDC.64 R2, c[0x0][0x280] ;                       // scene.lights reloaded fresh from param bank
+   /*4650*/   IMAD.WIDE R2, R6, 0x18, R2 ;                     // addr = lights + R6 * 24
+   /*4660*/   LDG.E R42, desc[UR6][R2.64+0x4] ;                // FAULTING PC (+0x4660): d_lights + 0x64 (R6 == 4)
    ...
-   /*4b10*/  CALL.REL.NOINC 0x295b0 ;                   // IEEE FP32 slow-path stubs
-   /*4c90*/  CALL.REL.NOINC 0x29450 ;                   // inside intersectSphereGeom
-   /*4d80*/  CALL.REL.NOINC 0x290f0 ;                   // with nested BSSY B1 / BSYNC B1
-   ...
-   /*4dc0*/  BSYNC B0 ;
-   /*4dd0*/  FSETP.GTU.OR P0, PT, R62, R39, P0 ;
-   /*4de0*/  MOV R21, UR8 ;                             // <-- nLights held in warp-uniform UR8!
-   /*4df0*/  SEL R38, R38, R6, P0 ;
+   /*4d80*/   IADD3 R6, R6, 0x1, RZ ;                          // R6 += 1 (only write to R6 in loop)
+   /*4da0*/   ISETP.GE.AND P1, PT, R6, UR8, PT ;               // loop exit test: i (R6) >= UR8
+   /*4dc0*/   @!P1 BRA 0x4600 ;                                // only jump to 0x4600 in the entire binary
    ```
-   Because `scene.lightCount` came from the kernel parameter bank (`c[0x0]`), `ptxas` uniformity analysis promoted it into warp-uniform register **`UR8`** and kept `UR8` live across divergent `BSSY`/`BSYNC` barriers and `CALL.REL.NOINC` stubs. When sub-warps diverged, `UR8` was clobbered to a value `> 4`, so the loop back-edge compared `i < R21` (`UR8`) and jumped back to `46b0` with `R6 == 4`.
+   - Follow-up static SASS checks (documented in full in [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md)) ruled out both C++ UB and our initial hypothesis that epilogue `27d80` bypassed `BSYNC B9` (`0d70` is `maxDepth < 1`, never taken, and all `tracePath` exits branch to `27d40: BSYNC B9`).
+   - Exact live hardware register values (`R6`, `UR8`, and warp lane PCs at `+0x4660`) can be captured directly via `repro_ptxas_ur_bug/probe_registers.sh`.
 
 ### Why Simpler Workarounds Fail
 - **`#pragma unroll 1` alone**: Does not stop `ptxas` from holding `scene.lightCount` in `UR8`.
@@ -127,5 +124,5 @@ Device helper functions in `src/gpu_render.cu` were marked only `__device__` (no
    ```
    If `compute-sanitizer` reports an out-of-bounds read/write at a specific PC offset (e.g. `0x46d0`), inspect the surrounding SASS directly:
    ```bash
-   cuobjdump --sass build/gpu_render.o | sed -n '/\/\*4600\*\//,/\/\*4e20\*\//p'
+   cuobjdump -sass build/gpu_render.o | sed -n '/\/\*4600\*\//,/\/\*4e20\*\//p'
    ```

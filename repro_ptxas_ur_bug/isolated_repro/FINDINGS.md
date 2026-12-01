@@ -1,6 +1,13 @@
 # Findings: stripping `isolated_repro` + isolating the `ptxas` sm_90 UR-clobber bug
 
-Empirical results. Verified on **nano5 H100 (sm_90) / CUDA 12.6.85**, `nvcc -O3
+Empirical results.
+> Note: after producing `isolated_repro.cu`, the originally-shipped project
+> files in this directory (`efba1c8_*`, `build.sh`, `run.sh`, old `README.md`)
+> were **removed** (see git history); the directory now contains only this
+> truly-isolated reproduction + these findings. Runtime OOB reproduction uses
+> the full project separately, not files in this directory.
+
+ Verified on **nano5 H100 (sm_90) / CUDA 12.6.85**, `nvcc -O3
 -std=c++17 -arch=sm_90`, kernel `renderSamplesKernel` (pre-fix `efba1c8`) /
 `reproKernel` (isolated artifact). No files in the project working tree were
 modified; experiments ran in a scratch copy.

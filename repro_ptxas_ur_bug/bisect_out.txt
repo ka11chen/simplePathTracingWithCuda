@@ -1,0 +1,686 @@
+=== Generating temporary source variants in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug ===
+Generated all 4 temporary .cu variants cleanly.
+
+=== Building all variants on login node ===
+
+=== Quick SASS summary of variants (UR8 / BMOV / lightCount loop) ===
+--- SASS ptxO1 ---
+  UR8 refs: 6, BMOV refs: 12
+89:        /*0260*/                   ULDC.64 UR8, c[0x0][0x220] ;                                        /* 0x0000880000087ab9 */
+95:        /*0290*/                   IADD3 R16, P1, R0.reuse, UR8, RZ ;                                  /* 0x0000000800107c10 */
+1914:        /*0f40*/                   ULDC UR8, c[0x0][0x288] ;                                           /* 0x0000a20000087ab9 */
+3664:        /*45f0*/                   LDC R4, c[0x0][0x288] ;                                             /* 0x0000a200ff047b82 */
+3940:        /*4e90*/                   ISETP.GE.AND P1, PT, R9, UR8, PT ;                                  /* 0x0000000809007c0c */
+14334:        /*19360*/                   LDC R3, c[0x0][0x288] ;                                            /* 0x0000a200ff037b82 */
+14350:        /*193e0*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+14388:        /*19510*/                   LDC R8, c[0x0][0x288] ;                                            /* 0x0000a200ff087b82 */
+14436:        /*19690*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+18580:        /*21810*/                   LDC R3, c[0x0][0x288] ;                                            /* 0x0000a200ff037b82 */
+18768:        /*21df0*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+18864:        /*220f0*/                   ULDC UR4, c[0x0][0x288] ;                                          /* 0x0000a20000047ab9 */
+--- SASS no_ur8 ---
+  UR8 refs: 22, BMOV refs: 30
+91:        /*0270*/                   ULDC.64 UR8, c[0x0][0x228] ;                                        /* 0x00008a0000087ab9 */
+103:        /*02d0*/                   IADD3 R12, P1, R12, UR8, RZ ;                                       /* 0x000000080c0c7c10 */
+117:        /*0340*/                   UMOV UR8, 0x40697c9b ;                                              /* 0x40697c9b00087882 */
+135:        /*03d0*/                   DFMA R14, R8, UR8, R14 ;                                            /* 0x00000008080e7c2b */
+1480:        /*02b0*/                   UIMAD.WIDE.U32 UR8, UR4, 0x27220a95, URZ ;                          /* 0x27220a95040878a5 */
+1484:        /*02d0*/              @!P0 LDC R84, c[0x0][0x288] ;                                            /* 0x0000a200ff548b82 */
+1550:        /*04e0*/                   LOP3.LUT R0, R8, UR8, R3, 0x96, !PT ;                               /* 0x0000000808007c12 */
+1552:        /*04f0*/                   ULDC UR8, c[0x0][0x218] ;                                           /* 0x0000860000087ab9 */
+1662:        /*0860*/                   MOV R4, UR8 ;                                                       /* 0x0000000800047c02 */
+1840:        /*0df0*/                   LDC R9, c[0x0][0x288] ;                                             /* 0x0000a200ff097b82 */
+7984:        /*cdf0*/                   ULDC.64 UR8, c[0x4][0x0] ;                                          /* 0x0100000000087ab9 */
+7994:        /*ce40*/                   IADD3 R34, P1, R0, UR8, RZ ;                                        /* 0x0000000800227c10 */
+--- SASS no_normal ---
+  UR8 refs: 16, BMOV refs: 30
+91:        /*0270*/                   ULDC.64 UR8, c[0x0][0x228] ;                                        /* 0x00008a0000087ab9 */
+103:        /*02d0*/                   IADD3 R12, P1, R12, UR8, RZ ;                                       /* 0x000000080c0c7c10 */
+117:        /*0340*/                   UMOV UR8, 0x40697c9b ;                                              /* 0x40697c9b00087882 */
+135:        /*03d0*/                   DFMA R14, R8, UR8, R14 ;                                            /* 0x00000008080e7c2b */
+1402:        /*0040*/                   ULDC.64 UR8, c[0x0][0x308] ;                                        /* 0x0000c20000087ab9 */
+1424:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                   /* 0x0000000802007c0c */
+1446:        /*01a0*/                   IMAD.WIDE R4, R11, UR8, R2 ;                                        /* 0x000000080b047c25 */
+1872:        /*0ef0*/                   ULDC UR8, c[0x0][0x288] ;                                           /* 0x0000a20000087ab9 */
+3602:        /*4500*/                   LDC R2, c[0x0][0x288] ;                                             /* 0x0000a200ff027b82 */
+3810:        /*4b80*/                   ISETP.GE.AND P1, PT, R8, UR8, PT ;                                  /* 0x0000000808007c0c */
+3822:        /*4be0*/                   ISETP.GE.OR P0, PT, R43, UR8, P0 ;                                  /* 0x000000082b007c0c */
+14110:        /*18d60*/                   LDC R40, c[0x0][0x288] ;                                           /* 0x0000a200ff287b82 */
+--- SASS fastmath ---
+  UR8 refs: 291, BMOV refs: 6
+91:        /*0270*/                   ULDC.64 UR8, c[0x0][0x228] ;                                            /* 0x00008a0000087ab9 */
+103:        /*02d0*/                   IADD3 R12, P1, R12, UR8, RZ ;                                           /* 0x000000080c0c7c10 */
+117:        /*0340*/                   UMOV UR8, 0x40697c9b ;                                                  /* 0x40697c9b00087882 */
+135:        /*03d0*/                   DFMA R14, R8, UR8, R14 ;                                                /* 0x00000008080e7c2b */
+1402:        /*0040*/                   ULDC.64 UR8, c[0x0][0x308] ;                                            /* 0x0000c20000087ab9 */
+1424:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                       /* 0x0000000802007c0c */
+1446:        /*01a0*/                   IMAD.WIDE R4, R11, UR8, R2 ;                                            /* 0x000000080b047c25 */
+1750:        /*0b20*/                   ULDC UR5, c[0x0][0x288] ;                                               /* 0x0000a20000057ab9 */
+2644:        /*2710*/                   ULDC.64 UR8, c[0x0][0x298] ;                                            /* 0x0000a60000087ab9 */
+2648:        /*2730*/                   ISETP.NE.U32.AND P0, PT, RZ, UR8, PT ;                                  /* 0x00000008ff007c0c */
+3168:        /*3770*/                   LDC R4, c[0x0][0x288] ;                                                 /* 0x0000a200ff047b82 */
+3170:        /*3780*/                   ULDC.64 UR8, c[0x0][0x280] ;                                            /* 0x0000a00000087ab9 */
+
+=== Running ALL 5 GPU experiments in ONE single srun allocation ===
+srun: job 510279 queued and waiting for resources
+srun: job 510279 has been allocated resources
+============================================================
+TEST 1: V_GUARD under cuda-gdb (UNMODIFIED efba1c8 SASS!)
+============================================================
+warning: Could not trace the inferior process.
+warning: ptrace: Operation not permitted
+During startup program exited with code 127.
+No CUDA kernels.
+No CUDA Warps.
+No CUDA Lanes.
+No registers.
+The program has no registers now.
+The program has no registers now.
+
+============================================================
+TEST: ptxO1 (compute-sanitizer --tool memcheck)
+============================================================
+========= COMPUTE-SANITIZER
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (7,0,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,1,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,2,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,2,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (0,3,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,3,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4710 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,3,1) in block (43,97,5)
+=========     Address 0x154249605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x154249605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xf40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd80 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+========= Program hit cudaErrorLaunchFailure (error 719) due to "unspecified launch failure" on CUDA API call to cudaDeviceSynchronize.
+=========     Saved host backtrace up to driver entry point at error
+=========     Host Frame: [0x4466f5]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:cudaDeviceSynchronize [0x61043]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:gpuRunFixedWorkload [0x216d3]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_ptxO1
+========= 
+CUDA error at /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1406: unspecified launch failure
+========= Target application returned an error
+========= ERROR SUMMARY: 11 errors
+[FAIL] ptxO1 (exit 1)
+
+============================================================
+TEST: no_ur8 (compute-sanitizer --tool memcheck)
+============================================================
+========= COMPUTE-SANITIZER
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=13.573317 Msamples_per_s=1.629550
+========= ERROR SUMMARY: 0 errors
+[PASS] no_ur8
+
+============================================================
+TEST: no_normal (compute-sanitizer --tool memcheck)
+============================================================
+========= COMPUTE-SANITIZER
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=13.801100 Msamples_per_s=1.602655
+========= ERROR SUMMARY: 0 errors
+[PASS] no_normal
+
+============================================================
+TEST: fastmath (compute-sanitizer --tool memcheck)
+============================================================
+========= COMPUTE-SANITIZER
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (7,0,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,1,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,2,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,2,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (0,3,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,3,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,3,1) in block (43,97,5)
+=========     Address 0x1528db605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1528db605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0x9f0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0x810 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+========= Program hit cudaErrorLaunchFailure (error 719) due to "unspecified launch failure" on CUDA API call to cudaDeviceSynchronize.
+=========     Saved host backtrace up to driver entry point at error
+=========     Host Frame: [0x4466f5]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:cudaDeviceSynchronize [0x61043]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:gpuRunFixedWorkload [0x216d3]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_bin_fastmath
+========= 
+CUDA error at /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1406: unspecified launch failure
+========= Target application returned an error
+========= ERROR SUMMARY: 11 errors
+[FAIL] fastmath (exit 1)

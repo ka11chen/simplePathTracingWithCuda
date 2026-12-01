@@ -1,0 +1,75 @@
+=== Building repro variants for sm_90 ===
+
+=== Checking SASS UR usage in repro_O3 ===
+27:        /*0020*/                   ULDC UR4, c[0x0][0x0] ;                                            /* 0x0000000000047ab9 */
+29:        /*0030*/                   ULDC UR5, c[0x0][0x4] ;                                            /* 0x0000010000057ab9 */
+31:        /*0040*/                   ULDC.64 UR6, c[0x0][0x288] ;                                       /* 0x0000a20000067ab9 */
+49:        /*00d0*/                   ULDC UR4, c[0x0][0x8] ;                                            /* 0x0000020000047ab9 */
+55:        /*0100*/                   ULDC UR4, c[0x0][0x298] ;                                          /* 0x0000a60000047ab9 */
+67:        /*0160*/                   ULDC.64 UR4, c[0x0][0x210] ;                                       /* 0x0000840000047ab9 */
+71:        /*0180*/                   MOV R26, UR5 ;                                                     /* 0x00000005001a7c02 */
+87:        /*0200*/                   ULDC UR6, c[0x0][0x218] ;                                          /* 0x0000860000067ab9 */
+235:        /*06a0*/                   ULDC UR4, c[0x0][0x21c] ;                                          /* 0x0000870000047ab9 */
+241:        /*06d0*/                   CALL.REL.NOINC 0xbef0 ;                                            /* 0x000000b800047944 */
+249:        /*0710*/                   ULDC UR4, c[0x0][0x228] ;                                          /* 0x00008a0000047ab9 */
+273:        /*07d0*/                   ULDC UR4, c[0x0][0x220] ;                                          /* 0x0000880000047ab9 */
+281:        /*0810*/                   CALL.REL.NOINC 0xbef0 ;                                            /* 0x000000b400b47944 */
+287:        /*0840*/                   ULDC.64 UR4, c[0x0][0x230] ;                                       /* 0x00008c0000047ab9 */
+289:        /*0850*/                   ULDC.64 UR6, c[0x0][0x210] ;                                       /* 0x0000840000067ab9 */
+323:        /*0960*/                   CALL.REL.NOINC 0xbd90 ;                                            /* 0x000000b400087944 */
+363:        /*0aa0*/                   CALL.REL.NOINC 0xba40 ;                                            /* 0x000000ac00e47944 */
+391:        /*0b80*/                   ULDC.64 UR6, c[0x0][0x208] ;                                       /* 0x0000820000067ab9 */
+445:        /*0d30*/                   ULDC.64 UR4, c[0x0][0x248] ;                                       /* 0x0000920000047ab9 */
+467:        /*0de0*/                   CALL.REL.NOINC 0xb470 ;                                            /* 0x000000a400a07944 */
+501:        /*0ef0*/                   ULDC UR5, c[0x0][0x250] ;                                          /* 0x0000940000057ab9 */
+505:        /*0f10*/                   ULDC UR8, c[0x0][0x240] ;                                          /* 0x0000900000087ab9 */
+539:        /*1020*/                   ULDC.64 UR10, c[0x0][0x238] ;                                      /* 0x00008e00000a7ab9 */
+619:        /*12a0*/                   CALL.REL.NOINC 0xbd90 ;                                            /* 0x000000a800b87944 */
+669:        /*1430*/                   CALL.REL.NOINC 0xbef0 ;                                            /* 0x000000a800ac7944 */
+701:        /*1530*/                   CALL.REL.NOINC 0xbef0 ;                                            /* 0x000000a8006c7944 */
+749:        /*16b0*/                   CALL.REL.NOINC 0xbd90 ;                                            /* 0x000000a400b47944 */
+787:        /*17e0*/                   CALL.REL.NOINC 0xba40 ;                                            /* 0x000000a000947944 */
+915:        /*1be0*/                   CALL.REL.NOINC 0xbd90 ;                                            /* 0x000000a000687944 */
+965:        /*1d70*/                   CALL.REL.NOINC 0xbef0 ;                                            /* 0x000000a0005c7944 */
+997:        /*1e70*/                   CALL.REL.NOINC 0xbef0 ;                                            /* 0x000000a0001c7944 */
+1045:        /*1ff0*/                   CALL.REL.NOINC 0xbd90 ;                                            /* 0x0000009c00647944 */
+1075:        /*20e0*/                   CALL.REL.NOINC 0xba40 ;                                            /* 0x0000009800547944 */
+1187:        /*2460*/                   ULDC UR4, c[0x0][0x250] ;                                          /* 0x0000940000047ab9 */
+1261:        /*26b0*/                   ULDC.64 UR10, c[0x0][0x260] ;                                      /* 0x00009800000a7ab9 */
+1263:        /*26c0*/                   ULDC UR4, c[0x0][0x268] ;                                          /* 0x00009a0000047ab9 */
+1455:        /*2cc0*/                   CALL.REL.NOINC 0xb470 ;                                            /* 0x0000008400e87944 */
+1557:        /*2ff0*/                   CALL.REL.NOINC 0xbd90 ;                                            /* 0x0000008c00647944 */
+1609:        /*3190*/                   ULDC.64 UR10, c[0x4][0x0] ;                                        /* 0x01000000000a7ab9 */
+1869:        /*39b0*/                   ULDC.64 UR10, c[0x4][0x0] ;                                        /* 0x01000000000a7ab9 */
+
+=== compute-sanitizer --tool memcheck ./repro_O3 ===
+srun: job 510052 queued and waiting for resources
+srun: job 510052 has been allocated resources
+========= COMPUTE-SANITIZER
+DONE checksum=5.062953e+13
+========= ERROR SUMMARY: 0 errors
+[PASS] repro_O3
+
+=== compute-sanitizer --tool memcheck ./repro_ptxO2 ===
+srun: job 510053 queued and waiting for resources
+srun: job 510053 has been allocated resources
+========= COMPUTE-SANITIZER
+DONE checksum=5.062953e+13
+========= ERROR SUMMARY: 0 errors
+[PASS] repro_ptxO2
+
+=== compute-sanitizer --tool memcheck ./repro_ptxO0 ===
+srun: job 510054 queued and waiting for resources
+srun: job 510054 has been allocated resources
+========= COMPUTE-SANITIZER
+DONE checksum=5.062951e+13
+========= ERROR SUMMARY: 0 errors
+[PASS] repro_ptxO0
+
+=== compute-sanitizer --tool memcheck ./repro_fixed ===
+srun: job 510055 queued and waiting for resources
+srun: job 510055 has been allocated resources
+========= COMPUTE-SANITIZER
+DONE checksum=5.062953e+13
+========= ERROR SUMMARY: 0 errors
+[PASS] repro_fixed

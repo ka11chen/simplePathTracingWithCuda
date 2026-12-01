@@ -1,0 +1,453 @@
+=== Compiling efba1c8:src/gpu_render.cu -> /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.o ===
+=== Linking /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8 ===
+=== Dumping full SASS -> /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/efba1c8_sass.txt ===
+Wrote /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/efba1c8_sass.txt (22686 lines)
+
+=== Running compute-sanitizer --tool memcheck ===
+srun: job 510163 queued and waiting for resources
+srun: job 510163 has been allocated resources
+========= COMPUTE-SANITIZER
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (7,0,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,1,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,2,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,2,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (0,3,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (1,3,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x4660 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:587
+=========     by thread (2,3,1) in block (43,97,5)
+=========     Address 0x150a53605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150a53605200 of size 96 bytes
+=========     Device Frame:tracePath(const GpuSceneView &, const GpuRay &, Pcg32 &, int)+0xe10 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1155
+=========     Device Frame:renderSamplesKernel(GpuSceneView, int, int, int, unsigned int, int, int, double *, double *, double *, unsigned long long *)+0xd40 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1253
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame: [0x2f26ef]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:libcudart_static_4d8b33a106dceb3c07a56e26de61f2d53bb62a68 [0x275a2]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:cudaLaunchKernel [0x8b20d]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:launchSamples(GpuRenderSession*, int) [0x20d44]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216ce]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+========= Program hit cudaErrorLaunchFailure (error 719) due to "unspecified launch failure" on CUDA API call to cudaDeviceSynchronize.
+=========     Saved host backtrace up to driver entry point at error
+=========     Host Frame: [0x4466f5]
+=========                in /lib64/libcuda.so.1
+=========     Host Frame:cudaDeviceSynchronize [0x61043]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:gpuRunFixedWorkload [0x216d3]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:renderBenchmark in src/pathTracing.c:121 [0x1413e]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:main in /home/pp26s052/simplePathTracingWithCuda/example.c:230 [0x5a04]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+=========     Host Frame:__libc_start_main [0x3a7e4]
+=========                in /lib64/libc.so.6
+=========     Host Frame:_start [0x62dd]
+=========                in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_pathTracing_efba1c8
+========= 
+CUDA error at /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_gpu_render_efba1c8.cu:1406: unspecified launch failure
+========= Target application returned an error
+========= ERROR SUMMARY: 11 errors
+srun: error: hgpn01: task 0: Exited with exit code 1
+=== ALL UR8 across ENTIRE object (including callees) ===
+91:        /*0270*/                   ULDC.64 UR8, c[0x0][0x228] ;                                        /* 0x00008a0000087ab9 */
+103:        /*02d0*/                   IADD3 R12, P1, R12, UR8, RZ ;                                       /* 0x000000080c0c7c10 */
+117:        /*0340*/                   UMOV UR8, 0x40697c9b ;                                              /* 0x40697c9b00087882 */
+135:        /*03d0*/                   DFMA R14, R8, UR8, R14 ;                                            /* 0x00000008080e7c2b */
+1402:        /*0040*/                   ULDC.64 UR8, c[0x0][0x308] ;                                        /* 0x0000c20000087ab9 */
+1424:        /*00f0*/                   ISETP.GE.OR P0, PT, R2, UR8, P0 ;                                   /* 0x0000000802007c0c */
+1444:        /*0190*/                   IMAD.WIDE R4, R11, UR8, R2 ;                                        /* 0x000000080b047c25 */
+1872:        /*0ef0*/                   ULDC UR8, c[0x0][0x288] ;                                           /* 0x0000a20000087ab9 */
+3878:        /*4da0*/                   ISETP.GE.AND P1, PT, R6, UR8, PT ;                                  /* 0x0000000806007c0c */
+21794:        /*27d80*/                   ULDC.64 UR8, c[0x0][0x2f8] ;                                       /* 0x0000be0000087ab9 */
+21800:        /*27db0*/                   UISETP.EQ.U32.AND UP1, UPT, UR8, URZ, UPT ;                        /* 0x0000003f0800728c */
+22038:        /*28520*/                   ULDC.64 UR8, c[0x0][0x328] ;                                       /* 0x0000ca0000087ab9 */
+22074:        /*28640*/                   IADD3 R10, P1, R14.reuse, UR8, RZ ;                                /* 0x000000080e0a7c10 */
+22084:        /*28690*/                   ULDC.64 UR8, c[0x0][0x338] ;                                       /* 0x0000ce0000087ab9 */
+22090:        /*286c0*/                   IADD3 R14, P1, R14, UR8, RZ ;                                      /* 0x000000080e0e7c10 */
+=== Context around 0d40..0f40 (BSSY B9 / ULDC UR8 / loop header) ===
+        /*0d40*/                   CALL.REL.NOINC 0x1f40 ;                                             /* 0x00000010007c7944 */
+                                                                                                       /* 0x001fea0003c00000 */
+        /*0d50*/                   BSYNC B1 ;                                                          /* 0x0000000000017941 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0d60*/                   DSETP.NEU.AND P0, PT, R6, RZ, PT ;                                  /* 0x000000ff0600722a */
+                                                                                                       /* 0x000fe20003f0d000 */
+        /*0d70*/                   BSSY B1, 0xe20 ;                                                    /* 0x000000a000017945 */
+                                                                                                       /* 0x000fe20003800000 */
+        /*0d80*/                   IMAD.MOV.U32 R2, RZ, RZ, R20 ;                                      /* 0x000000ffff027224 */
+                                                                                                       /* 0x000fe400078e0014 */
+        /*0d90*/                   IMAD.MOV.U32 R3, RZ, RZ, R21 ;                                      /* 0x000000ffff037224 */
+                                                                                                       /* 0x000fd400078e0015 */
+        /*0da0*/              @!P0 BRA 0xe00 ;                                                         /* 0x0000000000148947 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0db0*/                   ISETP.GT.AND P0, PT, R7, -0x1, PT ;                                 /* 0xffffffff0700780c */
+                                                                                                       /* 0x000fda0003f04270 */
+        /*0dc0*/               @P0 BRA 0xe10 ;                                                         /* 0x0000000000100947 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0dd0*/                   IMAD.MOV.U32 R2, RZ, RZ, 0x0 ;                                      /* 0x00000000ff027424 */
+                                                                                                       /* 0x000fe400078e00ff */
+        /*0de0*/                   IMAD.MOV.U32 R3, RZ, RZ, -0x80000 ;                                 /* 0xfff80000ff037424 */
+                                                                                                       /* 0x000fe200078e00ff */
+        /*0df0*/                   BRA 0xe10 ;                                                         /* 0x0000000000047947 */
+                                                                                                       /* 0x000fec0003800000 */
+        /*0e00*/                   CS2R R2, SRZ ;                                                      /* 0x0000000000027805 */
+                                                                                                       /* 0x000fce000001ff00 */
+        /*0e10*/                   BSYNC B1 ;                                                          /* 0x0000000000017941 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0e20*/                   IMAD.MOV.U32 R10, RZ, RZ, -0x4b9cb685 ;                             /* 0xb463497bff0a7424 */
+                                                                                                       /* 0x000fe200078e00ff */
+        /*0e30*/                   BSSY B1, 0xf40 ;                                                    /* 0x0000010000017945 */
+                                                                                                       /* 0x000fe20003800000 */
+        /*0e40*/                   IMAD.MOV.U32 R11, RZ, RZ, 0x3fdaaa8e ;                              /* 0x3fdaaa8eff0b7424 */
+                                                                                                       /* 0x000fcc00078e00ff */
+        /*0e50*/                   DADD R8, R6, R10 ;                                                  /* 0x0000000006087229 */
+                                                                                                       /* 0x000fd4000000000a */
+        /*0e60*/                   LOP3.LUT R8, R9, 0x7ff00000, RZ, 0xc0, !PT ;                        /* 0x7ff0000009087812 */
+                                                                                                       /* 0x000fc800078ec0ff */
+        /*0e70*/                   ISETP.NE.AND P0, PT, R8, 0x7ff00000, PT ;                           /* 0x7ff000000800780c */
+                                                                                                       /* 0x000fda0003f05270 */
+        /*0e80*/               @P0 BRA 0xf30 ;                                                         /* 0x0000000000280947 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0e90*/                   DSETP.GTU.AND P0, PT, |R6|, +INF , PT ;                             /* 0x7ff000000600742a */
+                                                                                                       /* 0x000fdc0003f0c200 */
+        /*0ea0*/               @P0 BRA 0xf20 ;                                                         /* 0x00000000001c0947 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0eb0*/                   ISETP.NE.AND P0, PT, R6, RZ, PT ;                                   /* 0x000000ff0600720c */
+                                                                                                       /* 0x000fe40003f05270 */
+        /*0ec0*/                   LOP3.LUT R0, R7, 0x7fffffff, RZ, 0xc0, !PT ;                        /* 0x7fffffff07007812 */
+                                                                                                       /* 0x000fc800078ec0ff */
+        /*0ed0*/                   ISETP.NE.OR P0, PT, R0, 0x7ff00000, P0 ;                            /* 0x7ff000000000780c */
+                                                                                                       /* 0x000fda0000705670 */
+        /*0ee0*/               @P0 BRA 0xf30 ;                                                         /* 0x0000000000100947 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0ef0*/                   IMAD.MOV.U32 R2, RZ, RZ, 0x0 ;                                      /* 0x00000000ff027424 */
+                                                                                                       /* 0x000fe400078e00ff */
+        /*0f00*/                   IMAD.MOV.U32 R3, RZ, RZ, 0x7ff00000 ;                               /* 0x7ff00000ff037424 */
+                                                                                                       /* 0x000fe200078e00ff */
+        /*0f10*/                   BRA 0xf30 ;                                                         /* 0x0000000000047947 */
+                                                                                                       /* 0x000fec0003800000 */
+        /*0f20*/                   DADD R2, R6, R10 ;                                                  /* 0x0000000006027229 */
+                                                                                                       /* 0x000fd6000000000a */
+        /*0f30*/                   BSYNC B1 ;                                                          /* 0x0000000000017941 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0f40*/                   IMAD.MOV.U32 R8, RZ, RZ, -0x3d70a3d7 ;                              /* 0xc28f5c29ff087424 */
+        /*0d40*/                   LDC R0, c[0x0][0x310] ;                                             /* 0x0000c400ff007b82 */
+                                                                                                       /* 0x000e220000000800 */
+        /*0d50*/                   ULDC.64 UR6, c[0x0][0x208] ;                                        /* 0x0000820000067ab9 */
+                                                                                                       /* 0x000fe20000000a00 */
+        /*0d60*/                   ISETP.GE.AND P0, PT, R0, 0x1, PT ;                                  /* 0x000000010000780c */
+                                                                                                       /* 0x001fda0003f06270 */
+        /*0d70*/              @!P0 BRA 0x27d50 ;                                                       /* 0x0000026c00f48947 */
+                                                                                                       /* 0x000fea0003800000 */
+        /*0d80*/                   MOV R31, R23 ;                                                      /* 0x00000017001f7202 */
+                                                                                                       /* 0x000fe20000000f00 */
+        /*0d90*/                   IMAD R5, R5, 0x4c957f2d, RZ ;                                       /* 0x4c957f2d05057824 */
+                                                                                                       /* 0x000fe200078e02ff */
+        /*0da0*/                   HFMA2.MMA R86, -RZ, RZ, 0, 5.9604644775390625e-08 ;                 /* 0x00000001ff567435 */
+                                                                                                       /* 0x000fe200000001ff */
+        /*0db0*/                   IMAD.MOV.U32 R30, RZ, RZ, R22 ;                                     /* 0x000000ffff1e7224 */
+                                                                                                       /* 0x000fe200078e0016 */
+        /*0dc0*/                   HFMA2.MMA R60, -RZ, RZ, 1.875, 0 ;                                  /* 0x3f800000ff3c7435 */
+                                                                                                       /* 0x000fe200000001ff */
+        /*0dd0*/                   IMAD R5, R6.reuse, 0x5851f42d, R5 ;                                 /* 0x5851f42d06057824 */
+                                                                                                       /* 0x040fe200078e0205 */
+        /*0de0*/                   HFMA2.MMA R59, -RZ, RZ, 0, 0 ;                                      /* 0x00000000ff3b7435 */
+                                                                                                       /* 0x000fe200000001ff */
+        /*0df0*/                   IMAD.WIDE.U32 R30, R6, 0x4c957f2d, R30 ;                            /* 0x4c957f2d061e7825 */
+                                                                                                       /* 0x000fe200078e001e */
+        /*0e00*/                   HFMA2.MMA R67, -RZ, RZ, 0, 0 ;                                      /* 0x00000000ff437435 */
+                                                                                                       /* 0x000fe200000001ff */
+        /*0e10*/                   BSSY B9, 0x27d50 ;                                                  /* 0x00026f3000097945 */
+                                                                                                       /* 0x000fe20003800000 */
+        /*0e20*/                   CS2R R74, SRZ ;                                                     /* 0x00000000004a7805 */
+                                                                                                       /* 0x000fe2000001ff00 */
+        /*0e30*/                   IMAD.MOV.U32 R83, RZ, RZ, -0x1 ;                                    /* 0xffffffffff537424 */
+                                                                                                       /* 0x000fe200078e00ff */
+        /*0e40*/                   IADD3 R29, R31, R5, RZ ;                                            /* 0x000000051f1d7210 */
+                                                                                                       /* 0x000fc40007ffe0ff */
+        /*0e50*/                   CS2R R72, SRZ ;                                                     /* 0x0000000000487805 */
+                                                                                                       /* 0x000fe4000001ff00 */
+        /*0e60*/                   MOV R90, 0xffffffff ;                                               /* 0xffffffff005a7802 */
+                                                                                                       /* 0x000fe20000000f00 */
+        /*0e70*/                   IMAD.MOV.U32 R87, RZ, RZ, RZ ;                                      /* 0x000000ffff577224 */
+                                                                                                       /* 0x000fe200078e00ff */
+        /*0e80*/                   MOV R88, RZ ;                                                       /* 0x000000ff00587202 */
+                                                                                                       /* 0x000fe40000000f00 */
+        /*0e90*/                   CS2R R32, SRZ ;                                                     /* 0x0000000000207805 */
+                                                                                                       /* 0x000fe4000001ff00 */
+        /*0ea0*/                   MOV R31, RZ ;                                                       /* 0x000000ff001f7202 */
+                                                                                                       /* 0x000fe40000000f00 */
+        /*0eb0*/                   CS2R R68, SRZ ;                                                     /* 0x0000000000447805 */
+                                                                                                       /* 0x000fc4000001ff00 */
+        /*0ec0*/                   CS2R R70, SRZ ;                                                     /* 0x0000000000467805 */
+                                                                                                       /* 0x000fe2000001ff00 */
+        /*0ed0*/                   IMAD.MOV.U32 R12, RZ, RZ, R92 ;                                     /* 0x000000ffff0c7224 */
+                                                                                                       /* 0x000fe200078e005c */
+        /*0ee0*/                   MOV R91, RZ ;                                                       /* 0x000000ff005b7202 */
+                                                                                                       /* 0x000fe20000000f00 */
+        /*0ef0*/                   ULDC UR8, c[0x0][0x288] ;                                           /* 0x0000a20000087ab9 */
+                                                                                                       /* 0x000fcc0000000800 */
+        /*0f00*/                   ULDC UR4, c[0x0][0x258] ;                                           /* 0x0000960000047ab9 */
+                                                                                                       /* 0x000fe20000000800 */
+        /*0f10*/                   MOV R8, RZ ;                                                        /* 0x000000ff00087202 */
+                                                                                                       /* 0x000fe20000000f00 */
+        /*0f20*/                   IMAD.MOV.U32 R40, RZ, RZ, 0x7149f2ca ;                              /* 0x7149f2caff287424 */
+                                                                                                       /* 0x000fe200078e00ff */
+        /*0f30*/                   ISETP.LE.AND P0, PT, RZ, UR4, PT ;                                  /* 0x00000004ff007c0c */
+                                                                                                       /* 0x000fe4000bf03270 */
+        /*0f40*/                   CS2R R6, SRZ ;                                                      /* 0x0000000000067805 */
+=== Any 128-bit load to R4 inside 45c0..4dc0 ===
+        /*4800*/                   CALL.REL.NOINC 0x29090 ;                                            /* 0x0000024800207944 */
+        /*49a0*/                   CALL.REL.NOINC 0x291f0 ;                                            /* 0x0000024800107944 */
+        /*4aa0*/                   CALL.REL.NOINC 0x291f0 ;                                            /* 0x0000024400d07944 */
+        /*4c20*/                   CALL.REL.NOINC 0x29090 ;                                            /* 0x0000024400187944 */
+        /*4d10*/                   CALL.REL.NOINC 0x28d30 ;                                            /* 0x0000024000047944 */

@@ -93,7 +93,7 @@
 
 GPU 的判斷方法：GPU 跑 256 spp，和參考圖比較 relMAE。
 
-- **跟 CPU 在 256 spp 的誤差差不多**（應低於 128 spp 的 0.47；256 spp 的確切值要等新的參考圖產生後再量）：GPU 正確，差異只是雜訊。
+- **跟 CPU 在 256 spp 的誤差差不多**（每個場景的值見下面「參考圖檔案」）：GPU 正確，差異只是雜訊。
 - **明顯更大：** 有 bug，或精度損失太多。
 
 這也能防止「假的 speedup」：如果某個最佳化讓速度變快、畫質卻變差，誤差會變大。
@@ -127,10 +127,28 @@ GPU 的判斷方法：GPU 跑 256 spp，和參考圖比較 relMAE。
 
 ### 參考圖檔案
 
-位置 `sppSweep/`，**沒有加進 git**（兩個 `.xyz` 各 8 MB）：
+位置 `references/`，**有加進 git**（10 個 `.xyz` 共約 75 MB）。這些圖是在 CPU-baseline 分支用 CPU baseline 2.0（tag `CPU_baseline_2.0`）產生的，已經修正 SSS 多邊形 bug。原本的 `sppSweep/ref.xyz`、`ref2.xyz` 有那個 bug，**不要再用**。
 
 | 檔案 | 內容 |
-|---|---|
+| --- | --- |
+| `<場景>_s999.xyz`、`<場景>_s1000.xyz` | 5 個場景（`scenes/` 的 `01`、`diffuse`、`example`、`geometry`、`scattering`），4096 spp，種子 999 和 1000。8192 spp 參考圖就是兩張的平均 |
+| `info.txt`、`runs.txt`、`sha256.txt`、`makeRefs.sh` | 產生時的設定、耗時、checksum、腳本 |
+
+品質檢查（Y 通道）：
+
+| 場景 | 參考圖本身的雜訊（relMAE） | 30×30 區塊差距的 95% 分位數 | CPU 256 spp（種子 42）對參考圖的 relMAE |
+| --- | --- | --- | --- |
+| 01 | 0.057 | 1.4% | 0.314 |
+| diffuse | 0.021 | 0.6% | 0.116 |
+| example | 0.063 | 1.8% | 0.317 |
+| geometry | 0.036 | 1.0% | 0.203 |
+| scattering | 0.059 | 2.1% | 0.310 |
+
+- **GPU 跑 256 spp**，每個場景的 relMAE 應該接近最後一欄。明顯更大就要查。
+- 再加上逐區比較（第 5 節「誤差指標」），整張圖的 relMAE 抓不到局部的偏差。
+- 要重新產生的話，在 CPU-baseline 分支執行 `makeRefs.sh`（約 2 小時），詳見那邊的 `docs/development/BENCHMARK.md`。
+
+---|---|
 | `ref.xyz`、`ref.txt`、`ref.info` | 4096 spp，種子 999 |
 | `ref2.xyz`、`ref2.txt`、`ref2.info` | 4096 spp，種子 1000 |
 

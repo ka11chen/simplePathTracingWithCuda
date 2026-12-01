@@ -65,8 +65,7 @@ and exits 0.
   `__launch_bounds__(128)`, the by-value `Scene` kernel parameter, the
   `scene.itemCount` read, the divergent early exits + Russian-roulette `break`
   in `tracePath`, and the multi-`atomicAdd` kernel epilogue with 64-bit `ULDC.64`
-  pointer loads. See `../isolated_repro/README.md` → "Essential vs
-  Non-Essential Functions" and the repository `repro_ptxas_ur_bug/README.md`.
+  pointer loads. See the repository `repro_ptxas_ur_bug/README.md`.
 * Automated line-level `ddmin`/greedy stripping *can* shrink the file further,
   **but only preserves the SASS signature** — it will happily remove `return`s /
   operands, because signature-checking does not check program semantics. We keep
@@ -104,7 +103,7 @@ Invalid __global__ read of size 4 bytes
   `96 = 4 lights * sizeof(GpuLightSource=24)`; OOB read at `d_lights + 0x64`
   (`lights[4].center.y`, past `lightCount=4`). Fault offset `+0x4660`,
   block `(43,97,5)`.
-* **The shipped README claim "A standalone minimal reproducer cannot be created
+* **The originally shipped README claim "A standalone minimal reproducer cannot be created
   from CUDA source alone" is not accurate** for the *compiler* bug: this
   standalone file *does* make `ptxas` emit the unsafe UR reuse (verified in
   SASS). It is accurate only insofar as the standalone file does not, on this

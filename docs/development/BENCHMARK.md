@@ -10,7 +10,7 @@
 
 | 用途 | 設定 | 說明 |
 |---|---|---|
-| **日常量測** | **64 spp** | 量時間和 speedup。CPU、GPU 一律用同一個 spp |
+| **日常量測** | **256 spp** | 量時間和 speedup。CPU、GPU 一律用同一個 spp。原本是 64 spp，GPU 版本出來後調高（第 4 節） |
 | **畫質標準（參考圖）** | **8192 spp** | 兩張 4096 spp（種子 999、1000）平均。用來判斷一張圖算得對不對 |
 | **最終驗證與展示** | **8192 spp** | 專案最後量一次 speedup，並輸出報告用的圖 |
 
@@ -59,7 +59,7 @@
 
 ---
 
-## 4. 為什麼日常用 64 spp
+## 4. 為什麼日常用 256 spp（原本是 64）
 
 完整 spp 掃描的結果（`sppSweep.sh`，每組 3 次，1 執行緒固定在大核）：
 
@@ -78,7 +78,7 @@
 - 選 64 而不是更低：讓 20 執行緒有約 9 秒，GPU 快很多倍時還量得到。
 - 不選 128：時間加倍，量測品質沒有提升（20 執行緒的 CV 反而從 0.6% 升到 1.3%）。
 
-**GPU 版本出來後要重新評估：** 如果 GPU 跑 64 spp 不到約 1 秒，CPU 和 GPU 一起調到 128 或 256 spp。
+**GPU 版本出來後已重新評估：** 原本訂的條件是「GPU 跑 64 spp 不到約 1 秒，就一起調高」。GPU（float）跑 example 64 spp 約 0.33 s，觸發了這個條件，所以 CPU 和 GPU 一起改成 **256 spp**。照 64 spp 推估，GPU 在 256 spp 約 1.3 s，CPU 20 執行緒約 38 s。上表顯示 speedup 不受 spp 影響，所以改 spp 不會改變結論。
 
 ---
 
@@ -91,9 +91,9 @@
 | Phase 2（C++ 重構） | 同樣種子，輸出應該**逐位元相同**，用 `cmp` 比較即可 |
 | Phase 3、4（GPU） | GPU 用不同的亂數產生器（可能還改用 `float`），圖**一定不會完全相同**。改成和參考圖比較誤差 |
 
-GPU 的判斷方法：GPU 跑 64 spp，和參考圖比較 relMAE。
+GPU 的判斷方法：GPU 跑 256 spp，和參考圖比較 relMAE。
 
-- **約 0.63**（CPU 在 64 spp 的誤差）：GPU 正確，差異只是雜訊。
+- **跟 CPU 在 256 spp 的誤差差不多**（應低於 128 spp 的 0.47；256 spp 的確切值要等新的參考圖產生後再量）：GPU 正確，差異只是雜訊。
 - **明顯更大：** 有 bug，或精度損失太多。
 
 這也能防止「假的 speedup」：如果某個最佳化讓速度變快、畫質卻變差，誤差會變大。
@@ -123,7 +123,7 @@ GPU 的判斷方法：GPU 跑 64 spp，和參考圖比較 relMAE。
 
 都在 30% 以下，用來檢查 128 spp 以下的圖足夠。
 
-**注意：** 這張參考圖**不能**用來檢查 4096 或 8192 spp 的圖（雜訊和參考圖差不多大）。正確性一律用 64 spp 檢查。
+**注意：** 這張參考圖**不能**用來檢查 4096 或 8192 spp 的圖（雜訊和參考圖差不多大）。正確性一律用 256 spp 檢查。
 
 ### 參考圖檔案
 
@@ -154,7 +154,7 @@ speedup 在高 spp 不會變，兩者量到的 speedup 應該相同，差別在�
 
 - 1 執行緒只跑**一次**（CV 只有 0.1%，一次就夠）。
 - 20 執行緒和 GPU 各跑 5 次。
-- 報告寫明：「64 spp 量到的 speedup 和最終 spp 一致」。
+- 報告寫明：「256 spp 量到的 speedup 和最終 spp 一致」。
 - 已經有一張免費的 8192 spp CPU 圖：兩張參考圖的平均（還沒轉成 PNG）。
 
 ---
@@ -181,13 +181,13 @@ make all
 ### 單次 benchmark
 
 ```bash
-./bin/pathTracing --bench --spp 64 --threads 20 --seed 42 --out out.txt --out-xyz out.xyz
+./bin/pathTracing --bench --spp 256 --threads 20 --seed 42 --out out.txt --out-xyz out.xyz
 ```
 
 輸出一行：
 
 ```
-BENCH width=720 height=480 spp=64 maxDepth=32 threads=20 seed=42 time_s=... Msamples_per_s=...
+BENCH width=720 height=480 spp=256 maxDepth=32 threads=20 seed=42 time_s=... Msamples_per_s=...
 ```
 
 | 選項 | 說明 | 預設 |
@@ -202,7 +202,7 @@ BENCH width=720 height=480 spp=64 maxDepth=32 threads=20 seed=42 time_s=... Msam
 1 執行緒要固定在大核：
 
 ```bash
-taskset -c 5 ./bin/pathTracing --bench --spp 64 --threads 1
+taskset -c 5 ./bin/pathTracing --bench --spp 256 --threads 1
 ```
 
 ### 轉成 PNG
@@ -214,7 +214,7 @@ taskset -c 5 ./bin/pathTracing --bench --spp 64 --threads 1
 ### 執行緒數掃描
 
 ```bash
-./bench.sh 64 5      # spp=64，每種執行緒數跑 5 次，結果存在 benchResults.csv
+./bench.sh 256 5     # spp=256，每種執行緒數跑 5 次，結果存在 benchResults.csv
 ```
 
 ⚠️ `bench.sh` 目前**還沒有**把 1 執行緒固定在大核（待修）。
@@ -263,7 +263,7 @@ python3 -m venv .venv
 ## 10. 待決定 / 待辦
 
 - [x] 最終驗證與展示用 **8192 spp**
-- [ ] GPU 版本出來後，確認 64 spp 是否需要調高
+- [x] GPU 版本出來後，確認 64 spp 是否需要調高：改成 256 spp
 - [ ] `bench.sh` 加上 1 執行緒固定大核
 - [ ] 把兩張參考圖平均成 8192 spp，輸出 `.xyz` 和 `.png`（報告用）
 - [ ] 決定 `sppSweep/`、`benchResults.csv`、`benchRef.txt` 是否加進 `.gitignore`

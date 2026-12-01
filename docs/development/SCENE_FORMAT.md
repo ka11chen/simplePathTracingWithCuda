@@ -11,7 +11,7 @@
 目前的場景寫死在 `example.c`，換場景就要改程式、重新編譯。場景檔把場景描述移到文字檔：
 
 ```bash
-./bin/pathTracing --bench --spp 64 --threads 20 --scene scenes/example.txt
+./bin/pathTracing --bench --spp 256 --threads 20 --scene scenes/example.txt
 ```
 
 - 組員可以自己出測資，不用改程式。

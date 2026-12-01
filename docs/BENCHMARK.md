@@ -9,7 +9,7 @@
 ```sh
 CC=gcc ./makeMakefile.sh example.c > Makefile
 make all
-./bin/pathTracing --bench --scene scenes/example.txt --spp 64 --threads 20 --seed 42 --out out.txt --out-xyz out.xyz
+./bin/pathTracing --bench --scene scenes/example.txt --spp 256 --threads 20 --seed 42 --out out.txt --out-xyz out.xyz
 ```
 
 | 參數 | 用途 | 預設 |
@@ -28,7 +28,7 @@ make all
 ## 輸出
 
 ```text
-BENCH width=720 height=480 spp=64 maxDepth=32 threads=20 seed=42 time_s=... Msamples_per_s=...
+BENCH width=720 height=480 spp=256 maxDepth=32 threads=20 seed=42 time_s=... Msamples_per_s=...
 ```
 
 - `time_s` 是渲染耗時（秒）。計時區間從開始到完成取樣，場景載入、光譜表初始化與寫檔在區間之外。
@@ -51,7 +51,7 @@ python3 -m venv .venv
 ### 掃描執行緒數
 
 ```sh
-./bench.sh 64 5 42
+./bench.sh 256 5 42
 ```
 
 [bench.sh](../bench.sh) 的三個參數依序是 SPP、每組重複次數和種子，預設為 64、5、42。上例固定工作量，以不同執行緒數各跑 5 次，將每次結果寫入 `benchResults.csv`，並在終端機列出各組耗時的中位數。

@@ -24,7 +24,7 @@
 |---|---|---|
 | **日常量測** | **256 spp** | 量時間和 speedup。CPU、GPU 一律用同一個 spp |
 | **量測場景** | **`scenes/` 的 5 個場景** | `01`、`diffuse`、`example`、`geometry`、`scattering`，每個場景各自算 speedup |
-| **畫質標準（參考圖）** | **8192 spp** | 兩張 4096 spp（種子 999、1000）平均，用來判斷一張圖算得對不對。舊的參考圖有 bug，要重新產生（第 5 節） |
+| **畫質標準（參考圖）** | **8192 spp** | 兩張 4096 spp（種子 999、1000）平均，用來判斷一張圖算得對不對。在 `references/`（第 5 節） |
 | **最終驗證與展示** | **8192 spp** | 專案最後量一次 speedup，並輸出報告用的圖 |
 
 固定不變的工作量設定：
@@ -143,11 +143,38 @@ GPU 版本（GPUbaseline，float）跑 example 64 spp 約 0.33 s，已經觸發�
 
 ## 5. 參考圖與正確性檢查
 
+### 參考圖（baseline 2.0）
+
+位置 `references/`，**有加進 git**（10 個 `.xyz` 共約 75 MB）。用 baseline 2.0 的執行檔（sha256 開頭 `6996e16382d58981`）、20 執行緒，在 2026-12-01 產生，約 2 小時。
+
+| 檔案 | 內容 |
+| --- | --- |
+| `<場景>_s999.xyz`、`<場景>_s1000.xyz` | 4096 spp，種子 999 和 1000。8192 spp 參考圖就是兩張的平均，沒有另外存檔 |
+| `info.txt` | 產生時的 commit、執行檔 checksum、設定 |
+| `runs.txt` | 每張的 `BENCH` 行（耗時） |
+| `sha256.txt` | 每張 `.xyz` 的 checksum。用同樣的程式重跑，應該逐位元相同 |
+| `makeRefs.sh` | 產生這些圖的腳本（跟根目錄的 `makeRefs.sh` 相同） |
+
+8-bit 的 `<場景>_s*.txt` 沒有加進 git（`.gitignore`），需要看圖時用 `--out` 重跑，或從 `.xyz` 轉。
+
+品質檢查（Y 通道）：
+
+| 場景 | 兩個種子的亮度比 | 參考圖本身的雜訊（relMAE） | 30×30 區塊差距的 95% 分位數 | 256 spp（種子 42）對參考圖的 relMAE | 雜訊占 256 spp 誤差的比例 |
+| --- | --- | --- | --- | --- | --- |
+| 01 | 0.9997 | 0.057 | 1.4% | 0.314 | 18% |
+| diffuse | 0.9999 | 0.021 | 0.6% | 0.116 | 18% |
+| example | 1.0010 | 0.063 | 1.8% | 0.317 | 20% |
+| geometry | 1.0000 | 0.036 | 1.0% | 0.203 | 18% |
+| scattering | 0.9999 | 0.059 | 2.1% | 0.310 | 19% |
+
+- **參考圖本身的雜訊**＝ 平均（|種子 999 − 種子 1000| ÷ 2）÷ 參考圖平均亮度，也就是兩張平均之後剩下的雜訊。
+- **256 spp 對參考圖的 relMAE**：GPU 跑 256 spp，每個場景的 relMAE 應該接近這一欄。明顯更大就要查。
+- 雜訊都在 256 spp 誤差的 30% 以下，所以參考圖可以用來檢查 256 spp 的圖。
+- 所有圖都沒有 NaN 或 Inf。
+
 ### 舊的參考圖不能再用
 
-`sppSweep/ref.xyz` 和 `ref2.xyz` 是 2026-11-18 用有 SSS 多邊形 bug 的 CPU 產生的，而且只有 example 一個場景。它們在 aerogel 立方體那一區偏暗約 14%，拿 GPU 跟它比，GPU 會被錯誤扣分。
-
-要用 baseline 2.0 的程式，為 5 個場景各重新產生兩張 4096 spp（種子 999、1000）。估計 20 執行緒約 2 小時，其中 geometry 約 1.5 小時。
+`sppSweep/ref.xyz` 和 `ref2.xyz` 是 2026-11-18 用有 SSS 多邊形 bug 的 CPU 產生的，而且只有 example 一個場景。跟新參考圖比，aerogel 立方體那一區暗了 12%（舊 ÷ 新 = 0.878）。其他物體都在 0.5% 以內，只有玻璃立方體 1.018，原因是舊參考圖自己的兩張在這一區就差了 2.7%（焦散的極亮像素）。
 
 ### 為什麼需要參考圖
 
@@ -182,7 +209,7 @@ GPU 版本（GPUbaseline，float）跑 example 64 spp 約 0.33 s，已經觸發�
 | 64 | 0.63 | 2.97 |
 | 128 | 0.47 | 1.17 |
 
-參考圖本身的雜訊（兩張 4096 spp 互相比）：relMAE 0.070、relRMSE 0.271，約是 128 spp 誤差的 15–23%。所以參考圖可以用來檢查 256 spp 以下的圖，但**不能**用來檢查 4096 或 8192 spp 的圖。
+參考圖**不能**用來檢查 4096 或 8192 spp 的圖：那些圖的雜訊跟參考圖本身差不多大。
 
 ---
 
@@ -295,7 +322,12 @@ taskset -c 5 ./bin/pathTracing --bench --scene scenes/example.txt --spp 256 --th
 ### 其他腳本
 
 - `bench.sh`：舊的執行緒數掃描，只能量內建場景，1 執行緒沒有固定在大核。baseline 2.0 改用 `benchBaseline.sh`。
-- `sppSweep.sh` + `analyzeSpp.py`：spp 掃描和參考圖（只支援內建場景）。說明在 `sppSweep.sh` 開頭。
+- `makeRefs.sh`：產生 `references/` 的參考圖。全部 5 個場景約 2 小時，期間 CPU 滿載，不要同時量時間。可以用 `REF_SPP`、`SEEDS`、`THREADS`、`SCENES`、`OUTDIR` 調整。
+
+  ```bash
+  setsid nohup ./makeRefs.sh > makeRefs.log 2>&1 < /dev/null &
+  ```
+- `sppSweep.sh` + `analyzeSpp.py`：舊的 spp 掃描和參考圖（只支援內建場景）。說明在 `sppSweep.sh` 開頭。
 - `toImg.py`：把 `--out` 的文字圖轉成 PNG。
 
 ```bash
@@ -325,6 +357,7 @@ python3 -m venv .venv
 | `scenes/*.txt` | 5 個量測場景。`scattering.txt` 的 aerogel 立方體上移 1，避免底面跟地板重疊 |
 | `makeMakefile.sh` | `CC` 可指定；沒有 SDL 時自動加 `-DNO_SDL`；拿掉 `-flto` |
 | `benchBaseline.sh` | baseline 量測腳本（第 8 節） |
+| `makeRefs.sh`、`references/` | 參考圖和產生它的腳本（第 5 節） |
 | `bench.sh`、`sppSweep.sh`、`analyzeSpp.py` | 舊的量測和分析腳本 |
 | `requirements.txt` | 加 numpy、matplotlib |
 
@@ -336,7 +369,7 @@ python3 -m venv .venv
 - [x] 日常量測改成 **256 spp**，5 個場景
 - [x] 量 CPU baseline 2.0（第 2 節）
 - [ ] 決定 tag 名稱（建議 `CPU_baseline_2.0`），並建立 tag
-- [ ] 用 baseline 2.0 的程式，為 5 個場景重新產生參考圖（各兩張 4096 spp）
+- [x] 用 baseline 2.0 的程式，為 5 個場景重新產生參考圖（各兩張 4096 spp，在 `references/`）
 - [ ] 把參考圖檢查改成支援場景檔和逐區比較（`sppSweep.sh`、`analyzeSpp.py` 目前只支援內建場景）
 - [ ] GPU 版本：修正 float 容許誤差（見 GPUbaseline 分支的 `GPU_FLOAT_EPSILON_BUG.md`），再用同樣的 5 個場景和 256 spp 量 speedup
 - [ ] 決定最終要在 GB10 還是 H100 上量，以及報告要不要附 GPU double 的數字

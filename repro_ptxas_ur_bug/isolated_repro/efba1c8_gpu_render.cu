@@ -257,10 +257,7 @@ __device__ __forceinline__ double devBlackbody(double wavelength, double T) {
 }
 
 __device__ __forceinline__ GpuReal evalLightIntensity(const GpuSceneView &scene, int lightIdx,
-                                                      int nLights, GpuReal wavelength) {
-    if (lightIdx < 0 || lightIdx >= nLights || scene.lights == nullptr) {
-        return (GpuReal)0.0;
-    }
+                                                      GpuReal wavelength) {
     const GpuLightSource ls = scene.lights[lightIdx];
     switch (ls.lightKind) {
     case PT_LIGHT_TUNGSTEN:
@@ -343,9 +340,9 @@ __device__ __forceinline__ bool intersectAABB(GpuVec3 bmin, GpuVec3 bmax, GpuVec
     return tmax >= g_max((GpuReal)0.0, tmin) && tmin < maxT;
 }
 
-__device__ __forceinline__ bool intersectSphereDistance(GpuVec3 center, GpuReal radius,
-                                                        const GpuRay &ray, GpuReal maxT,
-                                                        GpuReal &tOut) {
+__device__ __forceinline__ bool intersectSphereGeom(GpuVec3 center, GpuReal radius,
+                                                    const GpuRay &ray, GpuReal maxT,
+                                                    GpuReal &tOut, GpuVec3 &nOut) {
     GpuVec3 W = v3Sub(ray.start, center);
     GpuReal a = v3Dot(ray.direction, ray.direction);
     if (a <= GPU_EPS) return false;
@@ -354,25 +351,17 @@ __device__ __forceinline__ bool intersectSphereDistance(GpuVec3 center, GpuReal 
     GpuReal disc = h * h - a * c;
     if (disc < (GpuReal)0.0) return false;
     GpuReal sqrtDisc = g_sqrt(disc);
+    GpuReal t1, t2;
     if (h == (GpuReal)0.0 && c == (GpuReal)0.0) {
         return false;
     }
     GpuReal q = (h >= (GpuReal)0.0) ? (-h - sqrtDisc) : (-h + sqrtDisc);
     GpuReal r1 = q / a;
     GpuReal r2 = (q != (GpuReal)0.0) ? (c / q) : GPU_INF;
-    GpuReal t1 = g_min(r1, r2);
-    GpuReal t2 = g_max(r1, r2);
+    t1 = g_min(r1, r2);
+    t2 = g_max(r1, r2);
     GpuReal t = (t1 > GPU_T_EPS) ? t1 : t2;
     if (t <= GPU_T_EPS || t > maxT) return false;
-    tOut = t;
-    return true;
-}
-
-__device__ __forceinline__ bool intersectSphereGeom(GpuVec3 center, GpuReal radius,
-                                                    const GpuRay &ray, GpuReal maxT,
-                                                    GpuReal &tOut, GpuVec3 &nOut) {
-    GpuReal t;
-    if (!intersectSphereDistance(center, radius, ray, maxT, t)) return false;
     GpuVec3 p = v3Add(ray.start, v3Mul(t, ray.direction));
     tOut = t;
     nOut = v3Unit(v3Sub(p, center));
@@ -588,30 +577,30 @@ __device__ __forceinline__ GpuHit intersectSceneObjects(const GpuSceneView &scen
 }
 
 __device__ __forceinline__ GpuLightHit intersectSceneLights(const GpuSceneView &scene,
-                                                            const GpuRay &ray, int nLights) {
+                                                            const GpuRay &ray) {
     GpuLightHit best{false, GPU_INF, GpuVec3{0, 0, 0}, -1};
-    if (nLights <= 0 || scene.lights == nullptr) return best;
+    const int nLights = scene.lightCount;
+    const GpuLightSource *lights = scene.lights;
+    if (nLights <= 0 || lights == nullptr) return best;
 #pragma unroll 1
     for (int i = 0; i < nLights; i++) {
-        const GpuLightSource ls = scene.lights[i];
+        GpuLightSource ls = lights[i];
         GpuReal t;
-        if (intersectSphereDistance(ls.center, ls.radius, ray, best.distance, t)) {
+        GpuVec3 n;
+        if (intersectSphereGeom(ls.center, ls.radius, ray, best.distance, t, n)) {
             if (t <= best.distance) {
                 best.collide = true;
                 best.distance = t;
+                best.normal = n;
                 best.lightIdx = i;
             }
         }
-    }
-    if (best.collide && best.lightIdx >= 0 && best.lightIdx < nLights) {
-        GpuVec3 p = v3Add(ray.start, v3Mul(best.distance, ray.direction));
-        best.normal = v3Unit(v3Sub(p, scene.lights[best.lightIdx].center));
     }
     return best;
 }
 
 __device__ __forceinline__ bool visibilityTest(const GpuSceneView &scene, const GpuRay &shadowRay,
-                                               GpuReal distance, int targetLightIdx, int nLights) {
+                                               GpuReal distance, int targetLightIdx) {
     GpuReal maxT = distance - GPU_T_EPS;
     if (maxT <= GPU_T_EPS) return true;
 
@@ -640,15 +629,16 @@ __device__ __forceinline__ bool visibilityTest(const GpuSceneView &scene, const 
         }
     }
 
-    if (nLights <= 0 || scene.lights == nullptr) return true;
+    const int nLights = scene.lightCount;
+    const GpuLightSource *lights = scene.lights;
 #pragma unroll 1
     for (int i = 0; i < nLights; i++) {
-        if (i != targetLightIdx) {
-            const GpuLightSource ls = scene.lights[i];
-            GpuReal t;
-            if (intersectSphereDistance(ls.center, ls.radius, shadowRay, maxT, t)) {
-                return false;
-            }
+        if (i == targetLightIdx) continue;
+        GpuLightSource ls = lights[i];
+        GpuReal t;
+        GpuVec3 n;
+        if (intersectSphereGeom(ls.center, ls.radius, shadowRay, maxT, t, n)) {
+            return false;
         }
     }
     return true;
@@ -1070,13 +1060,12 @@ __device__ __forceinline__ GpuReal evalPBSDF(const GpuSceneView &scene, GpuCompl
 __device__ __forceinline__ GpuReal sampleNEE(const GpuSceneView &scene, GpuComplex n1,
                                              GpuComplex n2, const GpuHit &hit, GpuVec3 collidePoint,
                                              Pcg32 &rng, const GpuRay &ray,
-                                             GpuReal extinctionFactor, int nLights) {
-    if (nLights <= 0 || scene.lights == nullptr) return (GpuReal)0.0;
+                                             GpuReal extinctionFactor) {
+    if (scene.lightCount <= 0 || scene.lights == nullptr) return (GpuReal)0.0;
 
-    int lightIdx = (int)rng.nextInt((uint32_t)nLights);
-    if (lightIdx < 0 || lightIdx >= nLights) return (GpuReal)0.0;
+    int lightIdx = (int)rng.nextInt((uint32_t)scene.lightCount);
     const GpuLightSource src = scene.lights[lightIdx];
-    GpuReal intensity = evalLightIntensity(scene, lightIdx, nLights, ray.wavelength);
+    GpuReal intensity = evalLightIntensity(scene, lightIdx, ray.wavelength);
 
     GpuReal u = rng.nextReal();
     GpuReal rv = rng.nextReal();
@@ -1110,13 +1099,13 @@ __device__ __forceinline__ GpuReal sampleNEE(const GpuSceneView &scene, GpuCompl
     if (BSDFTerm <= (GpuReal)0.0) return (GpuReal)0.0;
 
     GpuRay shadowRay = GpuRay{nxtStart, l, ray.wavelength};
-    if (!visibilityTest(scene, shadowRay, distance, lightIdx, nLights)) return (GpuReal)0.0;
+    if (!visibilityTest(scene, shadowRay, distance, lightIdx)) return (GpuReal)0.0;
 
     GpuReal lightCos = g_abs(v3Dot(lightN, l));
     if (lightCos < GPU_EPS) return (GpuReal)0.0;
 
     GpuReal jacobian = (distance * distance) / lightCos;
-    GpuReal pLightNEE = (randomPointPDF * jacobian) / (GpuReal)nLights;
+    GpuReal pLightNEE = (randomPointPDF * jacobian) / (GpuReal)scene.lightCount;
     GpuReal pLightBSDF = evalPBSDF(scene, n1, n2, hit.objIdx, l, v, N);
 
     GpuReal M = g_max(pLightNEE, pLightBSDF);
@@ -1134,9 +1123,8 @@ __device__ __forceinline__ GpuReal sampleNEE(const GpuSceneView &scene, GpuCompl
 }
 
 __device__ __forceinline__ GpuReal evalPNEE(const GpuSceneView &scene, const GpuRay &shadowRay,
-                                            const GpuLightHit &lightHit, int nLights) {
-    if (lightHit.lightIdx < 0 || lightHit.lightIdx >= nLights || nLights <= 0 ||
-        scene.lights == nullptr) {
+                                            const GpuLightHit &lightHit) {
+    if (lightHit.lightIdx < 0 || scene.lightCount <= 0 || scene.lights == nullptr) {
         return (GpuReal)0.0;
     }
     const GpuLightSource src = scene.lights[lightHit.lightIdx];
@@ -1146,12 +1134,12 @@ __device__ __forceinline__ GpuReal evalPNEE(const GpuSceneView &scene, const Gpu
     GpuReal cosineTerm = g_abs(v3Dot(lightN, shadowRay.direction));
     if (cosineTerm < GPU_EPS) return (GpuReal)0.0;
     GpuReal surfaceTerm = (GpuReal)1.0 / ((GpuReal)4.0 * GPU_PI * src.radius * src.radius);
-    return ((GpuReal)1.0 / (GpuReal)nLights) * distance * distance * surfaceTerm /
+    return ((GpuReal)1.0 / (GpuReal)scene.lightCount) * distance * distance * surfaceTerm /
            cosineTerm;
 }
 
 __device__ __forceinline__ GpuReal tracePath(const GpuSceneView &scene, const GpuRay &initRay,
-                                             Pcg32 &rng, int maxDepth, int nLights) {
+                                             Pcg32 &rng, int maxDepth) {
     GpuReal intensity = (GpuReal)0.0;
     GpuReal throughput = (GpuReal)1.0;
     GpuReal extinctionFactor = (GpuReal)0.0;
@@ -1162,10 +1150,9 @@ __device__ __forceinline__ GpuReal tracePath(const GpuSceneView &scene, const Gp
     GpuVec3 preL{}, preV{}, preN{};
     bool isSpecularBounce = true;
 
-#pragma unroll 1
     for (int i = 0; i < maxDepth; i++) {
         GpuHit objHit = intersectSceneObjects(scene, curRay);
-        GpuLightHit lightHit = intersectSceneLights(scene, curRay, nLights);
+        GpuLightHit lightHit = intersectSceneLights(scene, curRay);
 
         GpuReal travelingDistance = g_min(lightHit.distance, objHit.distance);
         throughput *= g_exp(-extinctionFactor * travelingDistance);
@@ -1176,13 +1163,12 @@ __device__ __forceinline__ GpuReal tracePath(const GpuSceneView &scene, const Gp
 
         bool collideLightFirst = lightHit.collide && (lightHit.distance <= objHit.distance);
         if (collideLightFirst) {
-            GpuReal sourceIntensity =
-                evalLightIntensity(scene, lightHit.lightIdx, nLights, curRay.wavelength);
+            GpuReal sourceIntensity = evalLightIntensity(scene, lightHit.lightIdx, curRay.wavelength);
             if (isSpecularBounce) {
                 intensity += throughput * sourceIntensity;
                 break;
             }
-            GpuReal pNEE_BSDF = evalPNEE(scene, curRay, lightHit, nLights);
+            GpuReal pNEE_BSDF = evalPNEE(scene, curRay, lightHit);
             GpuReal pBSDF_BSDF = evalPBSDF(scene, preN1, preN2, preObjIdx, preL, preV, preN);
 
             GpuReal M = g_max(pNEE_BSDF, pBSDF_BSDF);
@@ -1212,7 +1198,7 @@ __device__ __forceinline__ GpuReal tracePath(const GpuSceneView &scene, const Gp
 
         if (!isPureDelta) {
             GpuReal NEEres = sampleNEE(scene, n1, n2, objHit, bsdfNxt.collidePoint, rng, curRay,
-                                       extinctionFactor, nLights);
+                                       extinctionFactor);
             intensity += throughput * NEEres;
         }
 
@@ -1240,19 +1226,6 @@ __device__ __forceinline__ GpuReal tracePath(const GpuSceneView &scene, const Gp
 __global__ __launch_bounds__(128) void renderSamplesKernel(
     GpuSceneView scene, int imgW, int imgH, int maxDepth, uint32_t seed, int sampleOffset,
     int batchSpp, double *accumX, double *accumY, double *accumZ, unsigned long long *counts) {
-    // Load lightCount per-lane from a 32-int volatile device array at kernel entry
-    // (before any branch divergence). Because each lane reads a distinct volatile
-    // global address, cicc/ptxas must keep pinnedLightCount and pinnedMaxDepth in
-    // per-thread R registers and cannot promote them to warp-uniform registers (UR)
-    // that get clobbered across divergent BSSY/BSYNC paths on sm_90 at -O2/-O3.
-    const unsigned int laneId =
-        (threadIdx.x + blockDim.x * (threadIdx.y + blockDim.y * threadIdx.z)) & 31U;
-    const int pinnedLightCount =
-        (scene.lightCountPtr != nullptr)
-            ? ((const volatile int *)scene.lightCountPtr)[laneId]
-            : scene.lightCount;
-    const int pinnedMaxDepth = maxDepth + (pinnedLightCount - scene.lightCount);
-
     int x = (int)(blockIdx.x * blockDim.x + threadIdx.x);
     int row = (int)(blockIdx.y * blockDim.y + threadIdx.y);
     int s = (int)(blockIdx.z * blockDim.z + threadIdx.z);
@@ -1277,7 +1250,7 @@ __global__ __launch_bounds__(128) void renderSamplesKernel(
     GpuVec3 dir = v3Sub(GpuVec3{cx, cy, scene.cam.z}, scene.cam.start);
     GpuRay initRay = makeRay(scene.cam.start, dir, lambda);
 
-    GpuReal intensityResult = tracePath(scene, initRay, rng, pinnedMaxDepth, pinnedLightCount);
+    GpuReal intensityResult = tracePath(scene, initRay, rng, maxDepth);
     if (!isfinite(intensityResult)) return;
 
     intensityResult = g_min(intensityResult, (GpuReal)1e7);

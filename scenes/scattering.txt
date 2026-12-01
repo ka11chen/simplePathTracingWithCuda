@@ -23,7 +23,7 @@ convex groundI  1440 160 -480  1440 720 -480   -720 720 -480   -720 160 -480   #
 
 sphere pinkI     190 270 -420  110                                         # large: long random walks
 mesh   marbleI   src/static/diamond.obj scale=80 rotate=60,0,0 at=380,250,-360  # every step tests 96 faces
-mesh   aerogelI  src/static/cube.obj    scale=60 rotate=0,30,0 at=545,220,-420
+mesh   aerogelI  src/static/cube.obj    scale=60 rotate=0,30,0 at=545,221,-420  # 1 above the floor: at y=220 the bottom face (y=160) would lie in the floor plane
 mesh   marbleI   src/static/cube.obj    scale=42 rotate=30,30,0 at=320,425,-430
 sphere pinkI     485 430 -430  50
 

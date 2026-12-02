@@ -70,7 +70,6 @@ struct WaveShadowQueue {
 };
 
 struct WaveSssContext {
-    GpuVec3 collidePoint;
     GpuVec3 N;
     GpuVec3 v;
     GpuComplex n1;
@@ -81,7 +80,7 @@ struct WaveSssContext {
     GpuReal extinctionFactor;
     GpuReal iorImag;
     uint32_t pixelIdx;
-    uint32_t depthFlags; // (depth << 2) | (isSpecular << 1) | isPureDelta
+    uint32_t depthFlags; // (depth << 1) | isSpecular
     int objIdx;
     int scatterTexIdx;
 };
@@ -212,6 +211,20 @@ __device__ __forceinline__ void flushSampleToPixel(const GpuSceneView &scene, ui
         atomicAdd(&accumZ[pixelIdx], (double)(scale * xyz.Z));
     }
     atomicAdd(&counts[pixelIdx], 1ULL);
+}
+
+// Add light to a pixel without ending a sample (counts unchanged): part of a path's light that
+// is committed before the path itself ends.
+__device__ __forceinline__ void addToPixel(const GpuSceneView &scene, uint32_t pixelIdx,
+                                           GpuReal wavelength, GpuReal intensity, double *accumX,
+                                           double *accumY, double *accumZ) {
+    if (!isfinite(intensity) || intensity <= (GpuReal)0.0) return;
+    GpuReal clamped = g_min(intensity, (GpuReal)1e7);
+    GpuColorXYZ xyz = devWavelengthToXYZ(scene, wavelength);
+    GpuReal scale = clamped * (GpuReal)400.0;
+    atomicAdd(&accumX[pixelIdx], (double)(scale * xyz.X));
+    atomicAdd(&accumY[pixelIdx], (double)(scale * xyz.Y));
+    atomicAdd(&accumZ[pixelIdx], (double)(scale * xyz.Z));
 }
 
 __device__ __forceinline__ uint8_t devAdj(double C) {
@@ -748,7 +761,7 @@ __device__ __forceinline__ PreparedShadow prepareNEE(const GpuSceneView &scene, 
     GpuVec3 lightN{sinPhi * g_cos(theta), sinPhi * g_sin(theta), z};
     GpuVec3 point = v3Add(src.center, v3Mul(src.radius, lightN));
 
-    // N already satisfies dot(N, v) >= 0 from sampleBSDF
+    // N already satisfies dot(N, v) >= 0: shadeKernel flips it toward v
     GpuVec3 l = v3Unit(v3Sub(point, collidePoint));
     int dist = distinguishReflectionOrRefraction(l, v, N);
     if (dist == 0) return out;
@@ -759,6 +772,10 @@ __device__ __forceinline__ PreparedShadow prepareNEE(const GpuSceneView &scene, 
     GpuReal distance = v3Len(toLight);
     if (distance < GPU_EPS) return out;
     l = v3Mul((GpuReal)1.0 / distance, toLight);
+
+    // The point is drawn from the whole light sphere, but the light hides its own far side, and
+    // intersectShadowKernel skips the target light: reject the far side here (as sampleNEE does).
+    if (v3Dot(lightN, l) >= (GpuReal)0.0) return out;
 
     GpuReal bsdfTerm = (GpuReal)0.0;
     GpuReal pLightBSDF = (GpuReal)0.0;
@@ -801,20 +818,44 @@ __device__ __forceinline__ PreparedShadow prepareNEE(const GpuSceneView &scene, 
     return out;
 }
 
+// radBase.y of a shadow ray whose NEE light is added to the pixel without ending the sample: its
+// path went on into an SSS walk and is counted once, when that walk ends.
+static constexpr GpuReal SHADOW_ADD_ONLY = (GpuReal)-1.0;
+
+// dstOrNegPixel >= 0: add to that nxtPool path; < 0: ~pixelIdx, with base the intensity the path
+// ends with (flushed after the test), or SHADOW_ADD_ONLY.
+__device__ __forceinline__ void enqueueShadow(const PreparedShadow &sh, GpuReal wavelength,
+                                              GpuReal base, int dstOrNegPixel,
+                                              WaveShadowQueue shadowQueue, int *d_shadowCount) {
+    int sdst = warpAppend(d_shadowCount);
+    shadowQueue.origMaxT[sdst] = GpuReal4{sh.orig.x, sh.orig.y, sh.orig.z, sh.maxT};
+    shadowQueue.dirWvl[sdst] = GpuReal4{sh.dir.x, sh.dir.y, sh.dir.z, wavelength};
+    shadowQueue.radBase[sdst] = GpuReal2{sh.neeContrib, base};
+    shadowQueue.targetMeta[sdst] = make_int2(sh.targetLightIdx, dstOrNegPixel);
+}
+
+// End a path: flush its intensity now, or after the shadow test of the NEE it still carries.
+__device__ __forceinline__ void endPath(const GpuSceneView &scene, const PreparedShadow &sh,
+                                        uint32_t pixelIdx, GpuReal wavelength, GpuReal intensity,
+                                        WaveShadowQueue shadowQueue, int *d_shadowCount,
+                                        double *accumX, double *accumY, double *accumZ,
+                                        unsigned long long *counts) {
+    if (sh.hasShadowRay) {
+        enqueueShadow(sh, wavelength, intensity, ~(int)pixelIdx, shadowQueue, d_shadowCount);
+    } else {
+        flushSampleToPixel(scene, pixelIdx, wavelength, intensity, accumX, accumY, accumZ, counts);
+    }
+}
+
+// sh is the NEE of this vertex, prepared by shadeKernel before the BSDF sample (none after SSS).
 __device__ __forceinline__ void emitSurvivingOrDyingBounce(
     const GpuSceneView &scene, int maxDepth, uint32_t pixelIdx, int depth, bool isSpecularBounce,
-    bool isPureDelta, GpuReal wavelength, GpuReal intensity, GpuReal throughput,
+    const PreparedShadow &sh, GpuReal wavelength, GpuReal intensity, GpuReal throughput,
     GpuReal scalingFactor, GpuReal extinctionFactor, GpuVec3 nxtStart, GpuVec3 nxtDir,
-    const GpuInterface &iface, const GpuTexture &inTex, GpuComplex n1, GpuComplex n2,
-    GpuVec3 collidePoint, GpuVec3 N, GpuVec3 v, int nLights, Pcg32 &rng, WavePathPool nxtPool,
-    WaveShadowQueue shadowQueue, int *d_nextActiveCount, int *d_shadowCount, double *accumX,
-    double *accumY, double *accumZ, unsigned long long *counts) {
-    PreparedShadow sh{};
-    if (!isPureDelta) {
-        sh = prepareNEE(scene, n1, n2, iface, inTex, collidePoint, N, v, wavelength, throughput,
-                        extinctionFactor, nLights, rng, intensity);
-    }
-
+    const GpuInterface &iface, const GpuTexture &inTex, GpuComplex n1, GpuComplex n2, GpuVec3 N,
+    GpuVec3 v, Pcg32 &rng, WavePathPool nxtPool, WaveShadowQueue shadowQueue,
+    int *d_nextActiveCount, int *d_shadowCount, double *accumX, double *accumY, double *accumZ,
+    unsigned long long *counts) {
     throughput *= scalingFactor;
 
     bool alive = (depth + 1 < maxDepth);
@@ -841,23 +882,11 @@ __device__ __forceinline__ void emitSurvivingOrDyingBounce(
         nxtPool.meta[dst] = make_uint2(pixelIdx, nextDepthFlags);
 
         if (sh.hasShadowRay) {
-            int sdst = warpAppend(d_shadowCount);
-            shadowQueue.origMaxT[sdst] = GpuReal4{sh.orig.x, sh.orig.y, sh.orig.z, sh.maxT};
-            shadowQueue.dirWvl[sdst] = GpuReal4{sh.dir.x, sh.dir.y, sh.dir.z, wavelength};
-            shadowQueue.radBase[sdst] = GpuReal2{sh.neeContrib, (GpuReal)0.0};
-            shadowQueue.targetMeta[sdst] = make_int2(sh.targetLightIdx, dst);
+            enqueueShadow(sh, wavelength, (GpuReal)0.0, dst, shadowQueue, d_shadowCount);
         }
     } else {
-        if (sh.hasShadowRay) {
-            int sdst = warpAppend(d_shadowCount);
-            shadowQueue.origMaxT[sdst] = GpuReal4{sh.orig.x, sh.orig.y, sh.orig.z, sh.maxT};
-            shadowQueue.dirWvl[sdst] = GpuReal4{sh.dir.x, sh.dir.y, sh.dir.z, wavelength};
-            shadowQueue.radBase[sdst] = GpuReal2{sh.neeContrib, intensity};
-            shadowQueue.targetMeta[sdst] = make_int2(sh.targetLightIdx, ~(int)pixelIdx);
-        } else {
-            flushSampleToPixel(scene, pixelIdx, wavelength, intensity, accumX, accumY, accumZ,
-                               counts);
-        }
+        endPath(scene, sh, pixelIdx, wavelength, intensity, shadowQueue, d_shadowCount, accumX,
+                accumY, accumZ, counts);
     }
 }
 
@@ -979,9 +1008,10 @@ __global__ LB_SHADE void shadeKernel(GpuSceneView scene, int maxDepth, int activ
     uint2 meta = curPool.meta[idx];
     uint32_t pixelIdx = meta.x;
 
-    // Case 1: Miss everything -> tracePath returns 0.0 (discards prior intensity, counts += 1)
+    // Case 1: Miss everything -> the path ends, keeping the light NEE gathered at earlier vertices
     if (hitId == -1) {
-        atomicAdd(&counts[pixelIdx], 1ULL);
+        flushSampleToPixel(scene, pixelIdx, curPool.origWvl[idx].w, curPool.intensity[idx], accumX,
+                           accumY, accumZ, counts);
         return;
     }
 
@@ -1053,10 +1083,24 @@ __global__ LB_SHADE void shadeKernel(GpuSceneView scene, int maxDepth, int activ
     GpuVec3 v = v3Neg(rayDir);
     GpuReal alpha = iface.alpha;
 
+    bool isPureDelta = (alpha < GPU_EPS) &&
+                       (texIsFullyTransparent(inTex.tags) || texIsHalfTransparent(inTex.tags) ||
+                        texIsMetallic(inTex.tags));
+
+    // NEE comes before the BSDF sample (as in tracePath): the direct light at this point does not
+    // depend on the next direction, so a failed sample or a dead SSS walk must not drop it. It
+    // uses the extinction of the medium the ray is in now, not the next ray's.
+    PreparedShadow sh{};
+    if (!isPureDelta) {
+        sh = prepareNEE(scene, n1, n2, iface, inTex, collidePoint, N, v, wavelength, throughput,
+                        extinctionFactor, nLights, rng, intensity);
+    }
+
     GpuVec3 m = (iface.roughness >= GPU_EPS) ? g_toWorld(sampleGGX(rng, alpha), N) : N;
     GpuReal VdotM = v3Dot(v, m);
     if (VdotM <= (GpuReal)0.0) {
-        flushSampleToPixel(scene, pixelIdx, wavelength, intensity, accumX, accumY, accumZ, counts);
+        endPath(scene, sh, pixelIdx, wavelength, intensity, shadowQueue, d_shadowCount, accumX,
+                accumY, accumZ, counts);
         return;
     }
 
@@ -1135,7 +1179,8 @@ __global__ LB_SHADE void shadeKernel(GpuSceneView scene, int maxDepth, int activ
     }
 
     if (scalingFactor == (GpuReal)0.0) {
-        flushSampleToPixel(scene, pixelIdx, wavelength, intensity, accumX, accumY, accumZ, counts);
+        endPath(scene, sh, pixelIdx, wavelength, intensity, shadowQueue, d_shadowCount, accumX,
+                accumY, accumZ, counts);
         return;
     }
 
@@ -1143,12 +1188,14 @@ __global__ LB_SHADE void shadeKernel(GpuSceneView scene, int maxDepth, int activ
     GpuComplex IOR = transmission ? n2 : n1;
     GpuReal newExtinction = (GpuReal)4.0 * GPU_PI * IOR.I / wavelength * (GpuReal)1e5;
 
-    bool isPureDelta = (alpha < GPU_EPS) &&
-                       (texIsFullyTransparent(inTex.tags) || texIsHalfTransparent(inTex.tags) ||
-                        texIsMetallic(inTex.tags));
-
     bool halfTransparent = transmission ? isNxtHalfTrans : isCurHalfTrans;
     if (halfTransparent) {
+        // The walk may end the path or not; either way this vertex's NEE light belongs to the
+        // pixel, so it is added on its own and the sample is counted when the walk ends.
+        if (sh.hasShadowRay) {
+            enqueueShadow(sh, wavelength, SHADOW_ADD_ONLY, ~(int)pixelIdx, shadowQueue,
+                          d_shadowCount);
+        }
         // Offload SSS random walk to dedicated compacted queue so non-SSS lanes never stall
         int sssDst = warpAppend(d_sssCount);
         sssQueue.rayOrigWvl[sssDst] = GpuReal4{nxtStart.x, nxtStart.y, nxtStart.z, wavelength};
@@ -1158,7 +1205,6 @@ __global__ LB_SHADE void shadeKernel(GpuSceneView scene, int maxDepth, int activ
         sssQueue.steps[sssDst] = 0;
 
         WaveSssContext ctx{};
-        ctx.collidePoint = collidePoint;
         ctx.N = N;
         ctx.v = v;
         ctx.n1 = n1;
@@ -1169,8 +1215,7 @@ __global__ LB_SHADE void shadeKernel(GpuSceneView scene, int maxDepth, int activ
         ctx.extinctionFactor = newExtinction;
         ctx.iorImag = IOR.I;
         ctx.pixelIdx = pixelIdx;
-        ctx.depthFlags = ((uint32_t)depth << 2U) | (nextIsSpecular ? 2U : 0U) |
-                         (isPureDelta ? 1U : 0U);
+        ctx.depthFlags = ((uint32_t)depth << 1U) | (nextIsSpecular ? 1U : 0U);
         ctx.objIdx = objIdx;
         ctx.scatterTexIdx = transmission ? nxtTexIdx : curTexIdx;
         sssQueue.ctx[sssDst] = ctx;
@@ -1178,15 +1223,15 @@ __global__ LB_SHADE void shadeKernel(GpuSceneView scene, int maxDepth, int activ
     }
 
     if (scalingFactor < GPU_EPS) {
-        flushSampleToPixel(scene, pixelIdx, wavelength, intensity, accumX, accumY, accumZ, counts);
+        endPath(scene, sh, pixelIdx, wavelength, intensity, shadowQueue, d_shadowCount, accumX,
+                accumY, accumZ, counts);
         return;
     }
 
-    emitSurvivingOrDyingBounce(scene, maxDepth, pixelIdx, depth, nextIsSpecular, isPureDelta,
-                               wavelength, intensity, throughput, scalingFactor, newExtinction,
-                               nxtStart, nxtDir, iface, inTex, n1, n2, collidePoint, N, v, nLights,
-                               rng, nxtPool, shadowQueue, d_nextActiveCount, d_shadowCount, accumX,
-                               accumY, accumZ, counts);
+    emitSurvivingOrDyingBounce(scene, maxDepth, pixelIdx, depth, nextIsSpecular, sh, wavelength,
+                               intensity, throughput, scalingFactor, newExtinction, nxtStart,
+                               nxtDir, iface, inTex, n1, n2, N, v, rng, nxtPool, shadowQueue,
+                               d_nextActiveCount, d_shadowCount, accumX, accumY, accumZ, counts);
 }
 
 template <bool HasPolygons>
@@ -1196,7 +1241,6 @@ __global__ LB_SSS void sampleSssKernel(GpuSceneView scene, int maxDepth, int sss
                                        WaveShadowQueue shadowQueue, int *d_nextActiveCount,
                                        int *d_shadowCount, int *d_nextSssCount, double *accumX,
                                        double *accumY, double *accumZ, unsigned long long *counts) {
-    const int nLights = loadPinnedLightCount(scene);
     int tid = (int)(blockIdx.x * blockDim.x + threadIdx.x);
     if (tid >= sssCount) return;
 
@@ -1285,18 +1329,19 @@ __global__ LB_SSS void sampleSssKernel(GpuSceneView scene, int maxDepth, int sss
         return;
     }
 
-    int depth = (int)(ctx.depthFlags >> 2U);
-    bool isSpecularBounce = (ctx.depthFlags & 2U) != 0U;
-    bool isPureDelta = (ctx.depthFlags & 1U) != 0U;
+    int depth = (int)(ctx.depthFlags >> 1U);
+    bool isSpecularBounce = (ctx.depthFlags & 1U) != 0U;
 
     const GpuInterface iface = scene.interfaces[scene.objects[ctx.objIdx].ifaceIdx];
     const GpuTexture inTex = scene.textures[iface.inTexIdx];
 
-    emitSurvivingOrDyingBounce(scene, maxDepth, ctx.pixelIdx, depth, isSpecularBounce, isPureDelta,
+    // This vertex's NEE was queued by shadeKernel before the walk.
+    const PreparedShadow noShadow{};
+    emitSurvivingOrDyingBounce(scene, maxDepth, ctx.pixelIdx, depth, isSpecularBounce, noShadow,
                                wavelength, ctx.intensity, ctx.throughput, totalScale,
                                ctx.extinctionFactor, rayStart, rayDir, iface, inTex, ctx.n1, ctx.n2,
-                               ctx.collidePoint, ctx.N, ctx.v, nLights, rng, nxtPool, shadowQueue,
-                               d_nextActiveCount, d_shadowCount, accumX, accumY, accumZ, counts);
+                               ctx.N, ctx.v, rng, nxtPool, shadowQueue, d_nextActiveCount,
+                               d_shadowCount, accumX, accumY, accumZ, counts);
 }
 
 template <bool HasPolygons>
@@ -1344,9 +1389,14 @@ __global__ LB_SHADOW void intersectShadowKernel(GpuSceneView scene, int shadowCo
         }
     } else {
         GpuReal2 rb = shadowQueue.radBase[idx];
-        GpuReal finalIntensity = occluded ? rb.y : (rb.y + rb.x);
         uint32_t pixelIdx = (uint32_t)(~dstOrNegPixel);
-        flushSampleToPixel(scene, pixelIdx, dw.w, finalIntensity, accumX, accumY, accumZ, counts);
+        if (rb.y == SHADOW_ADD_ONLY) {
+            if (!occluded) addToPixel(scene, pixelIdx, dw.w, rb.x, accumX, accumY, accumZ);
+        } else {
+            GpuReal finalIntensity = occluded ? rb.y : (rb.y + rb.x);
+            flushSampleToPixel(scene, pixelIdx, dw.w, finalIntensity, accumX, accumY, accumZ,
+                               counts);
+        }
     }
 }
 

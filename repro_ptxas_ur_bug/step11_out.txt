@@ -1,0 +1,466 @@
+=== Generating Step 11 variants (base = d5_all_stripped: 3344 insns, 0 BMOV, 0 CALL, FAIL) ===
+Generated 6 Step 11 variants cleanly.
+
+=== PART 1: Inspect d5_all_stripped barrier tree & visibilityTest BREAKs ===
+Large BSSY spans (>0x300):
+  00a20..0c9f0: BSSY B0, 0xc9f0 ;
+  00c20..03720: BSSY B1, 0x3720 ;
+  00e60..036f0: BSSY B2, 0x36f0 ;
+  01690..036d0: BSSY B3, 0x36d0 ;
+  01790..036a0: BSSY B4, 0x36a0 ;
+  01f80..035c0: BSSY B5, 0x35c0 ;
+  03cd0..05ab0: BSSY B1, 0x5ab0 ;
+  03da0..052f0: BSSY B2, 0x52f0 ;
+  05ac0..076a0: BSSY B1, 0x76a0 ;
+  05ad0..06ee0: BSSY B2, 0x6ee0 ;
+  066d0..06a10: BSSY B3, 0x6a10 ;
+  076b0..07c20: BSSY B1, 0x7c20 ;
+  07c30..09d50: BSSY B1, 0x9d50 ;
+  08260..09490: BSSY B2, 0x9490 ;
+  082f0..089e0: BSSY B3, 0x89e0 ;
+  08b70..09210: BSSY B3, 0x9210 ;
+  09570..09ab0: BSSY B2, 0x9ab0 ;
+  09e10..0c930: BSSY B1, 0xc930 ;
+  09fa0..0c900: BSSY B2, 0xc900 ;
+  0a060..0a410: BSSY B3, 0xa410 ;
+  0ab20..0c880: BSSY B4, 0xc880 ;
+  0ad60..0c840: BSSY B3, 0xc840 ;
+  0b040..0c820: BSSY B7, 0xc820 ;
+  0b0d0..0c7a0: BSSY B6, 0xc7a0 ;
+  0b1d0..0c760: BSSY B5, 0xc760 ;
+  0b4c0..0c740: BSSY B8, 0xc740 ;
+  0b510..0c700: BSSY B9, 0xc700 ;
+  0ca30..0cdd0: BSSY B0, 0xcdd0 ;
+All BREAKs in d5_all_stripped:
+  03f90: BREAK B2 ;
+  03fd0: BREAK B2 ;
+  04060: BREAK B2 ;
+  04130: BREAK B2 ;
+  04210: BREAK B2 ;
+  04450: @!P0 BREAK B2 ;
+  044d0: BREAK B2 ;
+  047d0: BREAK B2 ;
+  04f60: @!P0 BREAK B2 ;
+  052c0: @P0 BREAK B2 ;
+  054a0: BREAK B2 ;
+  057a0: BREAK B2 ;
+  05a90: BREAK B2 ;
+  05b90: BREAK B2 ;
+  05bd0: BREAK B2 ;
+  05c60: BREAK B2 ;
+  05d30: BREAK B2 ;
+  05e10: BREAK B2 ;
+  06040: @!P0 BREAK B2 ;
+  060c0: BREAK B2 ;
+  063c0: BREAK B2 ;
+  06b50: @!P0 BREAK B2 ;
+  06eb0: @P0 BREAK B2 ;
+  07090: BREAK B2 ;
+  07390: BREAK B2 ;
+  07680: BREAK B2 ;
+  07df0: @P0 BREAK B3 ;
+  09ed0: @!P0 BREAK B2 ;
+  09f60: @!P0 BREAK B2 ;
+  0baf0: @!P0 BREAK B9 ;
+  0bb00: @!P0 BREAK B8 ;
+  0bb10: @!P0 BREAK B5 ;
+  0bd70: @!P1 BREAK B9 ;
+  0bd80: @!P1 BREAK B8 ;
+  0bd90: @!P1 BREAK B5 ;
+  0bfd0: @P0 BREAK B9 ;
+  0bfe0: @P0 BREAK B8 ;
+  0bff0: @P0 BREAK B5 ;
+  0c2a0: @P1 BREAK !P2, B9 ;
+  0c2b0: @P1 BREAK !P2, B8 ;
+  0c2c0: @P1 BREAK !P2, B5 ;
+  0c6b0: @P1 BREAK !P2, B9 ;
+  0c6c0: @P1 BREAK !P2, B8 ;
+  0c6d0: @P1 BREAK !P2, B5 ;
+  0c7a0: @!P0 BREAK B7 ;
+  0c7b0: @!P0 BREAK B3 ;
+
+=== PART 2: Build Step 11 variants (--use_fast_math) + SASS inspection ===
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu(1124): warning #550-D: variable "preN1" was set but never used
+      GpuComplex preN1{}, preN2{};
+                 ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu(1124): warning #550-D: variable "preN2" was set but never used
+      GpuComplex preN1{}, preN2{};
+                          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu(1125): warning #550-D: variable "preObjIdx" was set but never used
+      int preObjIdx = -1;
+          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu(1126): warning #550-D: variable "preL" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu(1126): warning #550-D: variable "preV" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                      ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu(1126): warning #550-D: variable "preN" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu(1127): warning #550-D: variable "isSpecularBounce" was set but never used
+      bool isSpecularBounce = true;
+           ^
+
+[s11_single_warp] insns=3352 bars=B0..B10(11) BMOV=0 CALL=0
+  lightCount: 00af0: ULDC UR8, c[0x0][0x288] ;
+  lightCount: 03790: ULDC UR4, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (7)
+    0c990: ULDC UR4, c[0x0][0x310] ;
+    0ce30: ULDC UR4, c[0x0][0x4] ;
+    0ce70: ULDC.64 UR8, c[0x0][0x328] ;
+    0cf30: ULDC UR4, c[0x0][0x308] ;
+    0cf50: ULDC.64 UR4, c[0x0][0x320] ;
+    0cfc0: ULDC.64 UR4, c[0x0][0x330] ;
+    0cfe0: ULDC.64 UR8, c[0x0][0x338] ;
+  total BREAKs=46; last 5: 0c700:@P1 BREAK !P2, B9 ;, 0c710:@P1 BREAK !P2, B8 ;, 0c720:@P1 BREAK !P2, B5 ;, 0c7f0:@!P0 BREAK B7 ;, 0c800:@!P0 BREAK B3 ;
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu(1124): warning #550-D: variable "preN1" was set but never used
+      GpuComplex preN1{}, preN2{};
+                 ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu(1124): warning #550-D: variable "preN2" was set but never used
+      GpuComplex preN1{}, preN2{};
+                          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu(1125): warning #550-D: variable "preObjIdx" was set but never used
+      int preObjIdx = -1;
+          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu(1126): warning #550-D: variable "preL" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu(1126): warning #550-D: variable "preV" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                      ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu(1126): warning #550-D: variable "preN" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu(1127): warning #550-D: variable "isSpecularBounce" was set but never used
+      bool isSpecularBounce = true;
+           ^
+
+[s11_maxd4] insns=3344 bars=B0..B10(11) BMOV=0 CALL=0
+  lightCount: 00aa0: ULDC UR8, c[0x0][0x288] ;
+  lightCount: 03740: ULDC UR4, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (7)
+    0c940: ULDC UR4, c[0x0][0x310] ;
+    0ce00: ULDC UR4, c[0x0][0x4] ;
+    0ce40: ULDC.64 UR8, c[0x0][0x328] ;
+    0cf00: ULDC UR4, c[0x0][0x308] ;
+    0cf20: ULDC.64 UR4, c[0x0][0x320] ;
+    0cf90: ULDC.64 UR4, c[0x0][0x330] ;
+    0cfb0: ULDC.64 UR8, c[0x0][0x338] ;
+  total BREAKs=46; last 5: 0c6b0:@P1 BREAK !P2, B9 ;, 0c6c0:@P1 BREAK !P2, B8 ;, 0c6d0:@P1 BREAK !P2, B5 ;, 0c7a0:@!P0 BREAK B7 ;, 0c7b0:@!P0 BREAK B3 ;
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu(1124): warning #550-D: variable "preN1" was set but never used
+      GpuComplex preN1{}, preN2{};
+                 ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu(1124): warning #550-D: variable "preN2" was set but never used
+      GpuComplex preN1{}, preN2{};
+                          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu(1125): warning #550-D: variable "preObjIdx" was set but never used
+      int preObjIdx = -1;
+          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu(1126): warning #550-D: variable "preL" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu(1126): warning #550-D: variable "preV" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                      ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu(1126): warning #550-D: variable "preN" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu(1127): warning #550-D: variable "isSpecularBounce" was set but never used
+      bool isSpecularBounce = true;
+           ^
+
+[s11_uncond_push] insns=3336 bars=B0..B10(11) BMOV=0 CALL=0
+  lightCount: 00a80: ULDC UR8, c[0x0][0x288] ;
+  lightCount: 03740: ULDC UR4, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (7)
+    0c8e0: ULDC UR4, c[0x0][0x310] ;
+    0cd80: ULDC UR4, c[0x0][0x4] ;
+    0cdc0: ULDC.64 UR8, c[0x0][0x328] ;
+    0ce80: ULDC UR4, c[0x0][0x308] ;
+    0cea0: ULDC.64 UR4, c[0x0][0x320] ;
+    0cf10: ULDC.64 UR4, c[0x0][0x330] ;
+    0cf30: ULDC.64 UR8, c[0x0][0x338] ;
+  total BREAKs=46; last 5: 0c650:@P1 BREAK !P2, B9 ;, 0c660:@P1 BREAK !P2, B8 ;, 0c670:@P1 BREAK !P2, B3 ;, 0c740:@!P0 BREAK B5 ;, 0c750:@!P0 BREAK B6 ;
+  [s11_uncond_push] visibilityTest BSSY/BSYNC/BREAK near last BREAKs:
+    0ad60: BSSY B6, 0xc7e0 ;
+    0afd0: BSSY B5, 0xc7c0 ;
+    0b070: BSSY B4, 0xc740 ;
+    0b170: BSSY B3, 0xc700 ;
+    0b3a0: BSSY B8, 0xb430 ;
+    0b420: BSYNC B8 ;
+    0b460: BSSY B8, 0xc6e0 ;
+    0b4b0: BSSY B9, 0xc6a0 ;
+    0b7c0: BSSY B10, 0xba70 ;
+    0ba60: BSYNC B10 ;
+    0ba90: @!P0 BREAK B9 ;
+    0baa0: @!P0 BREAK B8 ;
+    0bab0: @!P0 BREAK B3 ;
+    0bd10: @!P1 BREAK B9 ;
+    0bd20: @!P1 BREAK B8 ;
+    0bd30: @!P1 BREAK B3 ;
+    0bf70: @P0 BREAK B9 ;
+    0bf80: @P0 BREAK B8 ;
+    0bf90: @P0 BREAK B3 ;
+    0c240: @P1 BREAK !P2, B9 ;
+    0c250: @P1 BREAK !P2, B8 ;
+    0c260: @P1 BREAK !P2, B3 ;
+    0c650: @P1 BREAK !P2, B9 ;
+    0c660: @P1 BREAK !P2, B8 ;
+    0c670: @P1 BREAK !P2, B3 ;
+    0c690: BSYNC B9 ;
+    0c6d0: BSYNC B8 ;
+    0c6f0: BSYNC B3 ;
+    0c730: BSYNC B4 ;
+    0c740: @!P0 BREAK B5 ;
+    0c750: @!P0 BREAK B6 ;
+    0c7b0: BSYNC B5 ;
+    0c7d0: BSYNC B6 ;
+    0c810: BSYNC B7 ;
+    0c890: BSYNC B2 ;
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu(1124): warning #550-D: variable "preN1" was set but never used
+      GpuComplex preN1{}, preN2{};
+                 ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu(1124): warning #550-D: variable "preN2" was set but never used
+      GpuComplex preN1{}, preN2{};
+                          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu(1125): warning #550-D: variable "preObjIdx" was set but never used
+      int preObjIdx = -1;
+          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu(1126): warning #550-D: variable "preL" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu(1126): warning #550-D: variable "preV" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                      ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu(1126): warning #550-D: variable "preN" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu(1127): warning #550-D: variable "isSpecularBounce" was set but never used
+      bool isSpecularBounce = true;
+           ^
+
+[s11_uncond_blas_push] insns=3336 bars=B0..B10(11) BMOV=0 CALL=0
+  lightCount: 00a80: ULDC UR8, c[0x0][0x288] ;
+  lightCount: 03740: ULDC UR4, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (7)
+    0c8e0: ULDC UR4, c[0x0][0x310] ;
+    0cd80: ULDC UR4, c[0x0][0x4] ;
+    0cdc0: ULDC.64 UR8, c[0x0][0x328] ;
+    0ce80: ULDC UR4, c[0x0][0x308] ;
+    0cea0: ULDC.64 UR4, c[0x0][0x320] ;
+    0cf10: ULDC.64 UR4, c[0x0][0x330] ;
+    0cf30: ULDC.64 UR8, c[0x0][0x338] ;
+  total BREAKs=46; last 5: 0c650:@P1 BREAK !P2, B9 ;, 0c660:@P1 BREAK !P2, B8 ;, 0c670:@P1 BREAK !P2, B7 ;, 0c740:@!P0 BREAK B5 ;, 0c750:@!P0 BREAK B3 ;
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu(1073): warning #550-D: variable "preN1" was set but never used
+      GpuComplex preN1{}, preN2{};
+                 ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu(1073): warning #550-D: variable "preN2" was set but never used
+      GpuComplex preN1{}, preN2{};
+                          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu(1074): warning #550-D: variable "preObjIdx" was set but never used
+      int preObjIdx = -1;
+          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu(1075): warning #550-D: variable "preL" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu(1075): warning #550-D: variable "preV" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                      ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu(1075): warning #550-D: variable "preN" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu(1076): warning #550-D: variable "isSpecularBounce" was set but never used
+      bool isSpecularBounce = true;
+           ^
+
+[s11_simple_obj_bvh] insns=3104 bars=B0..B10(11) BMOV=0 CALL=0
+  lightCount: 00be0: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (2)
+    0bf00: ULDC.64 UR8, c[0x0][0x328] ;
+    0c070: ULDC.64 UR8, c[0x0][0x338] ;
+  total BREAKs=46; last 5: 0b7c0:@P1 BREAK !P3, B9 ;, 0b7d0:@P1 BREAK !P3, B8 ;, 0b7e0:@P1 BREAK !P3, B5 ;, 0b8b0:@!P0 BREAK B7 ;, 0b8c0:@!P0 BREAK B2 ;
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu(1073): warning #550-D: variable "preN1" was set but never used
+      GpuComplex preN1{}, preN2{};
+                 ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu(1073): warning #550-D: variable "preN2" was set but never used
+      GpuComplex preN1{}, preN2{};
+                          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu(1074): warning #550-D: variable "preObjIdx" was set but never used
+      int preObjIdx = -1;
+          ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu(1075): warning #550-D: variable "preL" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu(1075): warning #550-D: variable "preV" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                      ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu(1075): warning #550-D: variable "preN" was set but never used
+      GpuVec3 preL{}, preV{}, preN{};
+                              ^
+
+/home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu(1076): warning #550-D: variable "isSpecularBounce" was set but never used
+      bool isSpecularBounce = true;
+           ^
+
+[s11_strip_combo] insns=3112 bars=B0..B10(11) BMOV=0 CALL=0
+  lightCount: 00c30: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (2)
+    0bf70: ULDC.64 UR8, c[0x0][0x328] ;
+    0c0e0: ULDC.64 UR8, c[0x0][0x338] ;
+  total BREAKs=46; last 5: 0b810:@P1 BREAK !P3, B9 ;, 0b820:@P1 BREAK !P3, B8 ;, 0b830:@P1 BREAK !P3, B5 ;, 0b900:@!P0 BREAK B7 ;, 0b910:@!P0 BREAK B2 ;
+
+=== PART 3: Running Step 11 GPU tests in ONE single srun allocation ===
+srun: job 512686 queued and waiting for resources
+srun: job 512686 has been allocated resources
+--- s11_single_warp ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1500f7605200 (lo32=0xf7605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x1500f7605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1500f7605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x1500f7605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1500f7605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x38a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_single_warp.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x1500f7605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1500f7605200 of size 96 bytes
+--- s11_maxd4 ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14b8f1605200 (lo32=0xf1605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x14b8f1605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14b8f1605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x14b8f1605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14b8f1605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_maxd4.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x14b8f1605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14b8f1605200 of size 96 bytes
+--- s11_uncond_push ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x150259605200 (lo32=0x59605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x150259605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150259605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x150259605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150259605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_push.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x150259605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x150259605200 of size 96 bytes
+--- s11_uncond_blas_push ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x15001d605200 (lo32=0x1d605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x15001d605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x15001d605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x15001d605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x15001d605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x3850 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_uncond_blas_push.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x15001d605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x15001d605200 of size 96 bytes
+--- s11_simple_obj_bvh ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14b297605200 (lo32=0x97605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x2b50 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu:539
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x14b297605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14b297605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x2b50 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu:539
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x14b297605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14b297605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x2b50 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_simple_obj_bvh.cu:539
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x14b297605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14b297605200 of size 96 bytes
+--- s11_strip_combo ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x149c4b605200 (lo32=0x4b605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x2ba0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu:539
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x149c4b605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x149c4b605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x2ba0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu:539
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x149c4b605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x149c4b605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0x2ba0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s11_strip_combo.cu:539
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x149c4b605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x149c4b605200 of size 96 bytes
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step11_out.txt ===

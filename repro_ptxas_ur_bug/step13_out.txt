@@ -1,0 +1,249 @@
+=== PART 1: COMPLETE CF/barrier/ULDC listing of s12_no_obj_no_bsdf (880 insns, FAIL) ===
+  00020: ULDC UR4, c[0x0][0x0] ;
+  00030: ULDC UR5, c[0x0][0x4] ;
+  00040: ULDC.64 UR8, c[0x0][0x308] ;
+  000c0: ISETP.GE.AND P0, PT, R9, UR9, PT ;
+  000e0: ULDC UR4, c[0x0][0x8] ;
+  00110: ULDC UR4, c[0x0][0x31c] ;
+  00130: @P0 EXIT ;
+  00180: @P0 EXIT ;
+  00190: ULDC UR5, c[0x0][0x318] ;
+  00220: ULDC UR4, c[0x0][0x314] ;
+  00300: ULDC UR4, c[0x0][0x220] ;
+  00440: ULDC.64 UR6, c[0x0][0x208] ;
+  007c0: ULDC UR4, c[0x0][0x218] ;
+  00800: ULDC.64 UR4, c[0x0][0x228] ;
+  00910: ISETP.GE.AND P1, PT, R6, 0x1, PT ;
+  009e0: @!P1 BRA 0x2fb0 ;
+  009f0: ULDC.64 UR8, c[0x0][0x230] ;
+  00a00: ULDC UR4, c[0x0][0x22c] ;
+  00a10: BSSY B0, 0x2fb0 ;
+  00a80: ULDC UR8, c[0x0][0x288] ;
+  00aa0: ULDC.64 UR4, c[0x0][0x280] ;
+  00af0: @P0 BRA 0xef0 ;
+  00b10: ULDC.64 UR4, c[0x0][0x280] ;
+  00ba0: BSSY B1, 0xe60 ;
+  00bd0: @!P1 BRA 0xe50 ;
+  00d20: @P1 BRA 0xe50 ;
+  00e50: BSYNC B1 ;
+  00e80: ISETP.GE.AND P2, PT, R24, UR8, PT ;
+  00ee0: @!P2 BRA 0xb90 ;
+  00f10: ULDC UR4, c[0x0][0x0] ;
+  00f90: @!P0 BRA 0x2fa0 ;
+  00fb0: @!P0 BRA 0x2f60 ;
+  00fe0: @!P0 BRA 0x2fa0 ;
+  01070: BSSY B3, 0x2ed0 ;
+  01090: @!P0 BRA 0x2ec0 ;
+  010c0: BSSY B2, 0x2e90 ;
+  01110: @P0 BRA 0x2e80 ;
+  01370: BSSY B1, 0x2e50 ;
+  01550: @P0 BRA 0x2e40 ;
+  01570: ISETP.GT.AND P0, PT, R32, RZ, PT ;
+  01580: @P0 BRA 0x1640 ;
+  01590: ISETP.GT.AND P0, PT, R31, 0x1f, PT ;
+  015a0: BSSY B4, 0x1630 ;
+  015c0: @P0 BRA 0x1620 ;
+  01620: BSYNC B4 ;
+  01630: BRA 0x2e40 ;
+  01660: BSSY B6, 0x2e30 ;
+  016e0: BSSY B5, 0x2db0 ;
+  01700: ISETP.GE.AND P1, PT, R24, RZ, PT ;
+  01710: @!P1 BRA 0x2da0 ;
+  017e0: BSSY B4, 0x2d70 ;
+  019c0: @P0 BRA 0x2d60 ;
+  019e0: ISETP.GT.AND P0, PT, R36, RZ, PT ;
+  019f0: @P0 BRA 0x1ab0 ;
+  01a00: ISETP.GT.AND P0, PT, R35, 0x1f, PT ;
+  01a10: BSSY B7, 0x1aa0 ;
+  01a30: @P0 BRA 0x1a90 ;
+  01a90: BSYNC B7 ;
+  01aa0: BRA 0x2d60 ;
+  01ad0: BSSY B7, 0x2d50 ;
+  01b20: BSSY B8, 0x2d10 ;
+  01b40: @!P0 BRA 0x2900 ;
+  01b60: @!P0 BRA 0x2640 ;
+  01b90: @!P0 BRA 0x2160 ;
+  01ba0: ULDC.64 UR4, c[0x0][0x2a0] ;
+  01be0: @P0 BRA 0x2d00 ;
+  01c60: @!P0 BRA 0x2d00 ;
+  01d60: @P0 BRA 0x2d00 ;
+  01e00: BSSY B9, 0x20e0 ;
+  02090: ISETP.GE.AND P1, PT, R42, R39, PT ;
+  020c0: @!P1 BRA 0x1ed0 ;
+  020d0: BSYNC B9 ;
+  02100: @!P0 BREAK B8 ;
+  02110: @!P0 BREAK B7 ;
+  02120: @!P0 BREAK B4 ;
+  02130: @P0 BRA 0x2d00 ;
+  02150: BRA 0x2da0 ;
+  02160: ULDC.64 UR4, c[0x0][0x298] ;
+  021a0: @P0 BRA 0x2d00 ;
+  02220: @!P0 BRA 0x2d00 ;
+  02350: @P0 BRA 0x2d00 ;
+  02360: ISETP.GT.AND P1, PT, R39, RZ, PT ;
+  02380: @!P1 BREAK B8 ;
+  02390: @!P1 BREAK B7 ;
+  023a0: @!P1 BREAK B4 ;
+  023b0: @!P1 BRA 0x2da0 ;
+  025b0: @!P0 BRA 0x2d00 ;
+  025d0: ISETP.GE.AND P0, PT, R26, R39, PT ;
+  025e0: @P0 BREAK B8 ;
+  025f0: @P0 BREAK B7 ;
+  02600: @P0 BREAK B4 ;
+  02610: @!P0 BRA 0x2400 ;
+  02630: BRA 0x2da0 ;
+  02650: @!P0 BRA 0x2d00 ;
+  027a0: @P0 BRA 0x2d00 ;
+  028b0: @P1 BREAK !P2, B8 ;
+  028c0: @P1 BREAK !P2, B7 ;
+  028d0: @P1 BREAK !P2, B4 ;
+  028e0: @P1 BRA !P2, 0x2da0 ;
+  028f0: BRA 0x2d00 ;
+  02a90: @!P0 BRA 0x2d00 ;
+  02b50: @P0 BRA 0x2d00 ;
+  02c40: @P0 BRA 0x2d00 ;
+  02cc0: @P1 BREAK !P2, B8 ;
+  02cd0: @P1 BREAK !P2, B7 ;
+  02ce0: @P1 BREAK !P2, B4 ;
+  02cf0: @P1 BRA !P2, 0x2da0 ;
+  02d00: BSYNC B8 ;
+  02d20: ISETP.GE.AND P0, PT, R37, R36, PT ;
+  02d30: @!P0 BRA 0x1ae0 ;
+  02d40: BSYNC B7 ;
+  02d60: BSYNC B4 ;
+  02d70: ISETP.GT.AND P0, PT, R26, RZ, PT ;
+  02d80: @P0 BRA 0x1740 ;
+  02da0: BSYNC B5 ;
+  02db0: @!P0 BREAK B6 ;
+  02dc0: @!P0 BREAK B1 ;
+  02de0: @!P0 BRA 0x2e80 ;
+  02e00: ISETP.GE.AND P0, PT, R34, R32, PT ;
+  02e10: @!P0 BRA 0x1670 ;
+  02e20: BSYNC B6 ;
+  02e40: BSYNC B1 ;
+  02e50: ISETP.GT.AND P0, PT, R26, RZ, PT ;
+  02e60: @P0 BRA 0x12c0 ;
+  02e80: BSYNC B2 ;
+  02ec0: BSYNC B3 ;
+  02ed0: ULDC UR4, c[0x0][0x310] ;
+  02f20: ISETP.GE.AND P0, PT, R11, UR4, PT ;
+  02f30: @!P0 BRA 0xa90 ;
+  02f50: BRA 0x2fa0 ;
+  02fa0: BSYNC B0 ;
+  02fc0: @P0 EXIT ;
+  02ff0: BSSY B0, 0x3390 ;
+  03060: ISETP.GE.AND P0, PT, R5, 0x1, PT ;
+  03090: @P0 BRA 0x3380 ;
+  030d0: ISETP.GE.AND P0, PT, R9, RZ, PT ;
+  030e0: @!P0 BRA 0x3380 ;
+  03100: ISETP.GE.AND P0, PT, R9, R0, PT ;
+  03110: @!P0 BRA 0x3180 ;
+  03170: BRA 0x3380 ;
+  03380: BSYNC B0 ;
+  033b0: ULDC UR4, c[0x0][0x4] ;
+  033c0: ULDC UR5, c[0x0][0x0] ;
+  033e0: ULDC.64 UR8, c[0x0][0x328] ;
+  03470: ULDC UR4, c[0x0][0x308] ;
+  034b0: ULDC.64 UR4, c[0x0][0x320] ;
+  03520: ULDC.64 UR4, c[0x0][0x330] ;
+  03550: ULDC.64 UR8, c[0x0][0x338] ;
+  03600: EXIT ;
+  03610: BRA 0x3610;
+
+=== Generating Step 13 variants (base = s12_no_obj_no_bsdf: 880 insns, FAIL) ===
+Generated 6 Step 13 source files cleanly.
+
+=== PART 2: Build Step 13 variants + SASS inspection ===
+[s13_stub_blas_5line] insns=512 bars=B0..B4(5) BMOV=0 CALL=0 BREAK=2
+  lightCount: 00ac0: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (2)
+    01d30: ULDC.64 UR8, c[0x0][0x328] ;
+    01ea0: ULDC.64 UR8, c[0x0][0x338] ;
+  last 5 BREAKs: 01720:@P1 BREAK B4 ;, 01730:@P1 BREAK B1 ;
+[s13_stub_blas_loop] insns=576 bars=B0..B8(9) BMOV=0 CALL=0 BREAK=5
+  lightCount: 00ae0: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (2)
+    02110: ULDC.64 UR8, c[0x0][0x328] ;
+    02280: ULDC.64 UR8, c[0x0][0x338] ;
+  last 5 BREAKs: 019a0:@P0 BREAK B8 ;, 019b0:@P0 BREAK B7 ;, 019c0:@P0 BREAK B4 ;, 01a90:@!P1 BREAK B6 ;, 01aa0:@!P1 BREAK B1 ;
+[s13_no_blas_break] insns=864 bars=B0..B9(10) BMOV=0 CALL=0 BREAK=2
+  lightCount: 00a80: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (2)
+    03340: ULDC.64 UR8, c[0x0][0x328] ;
+    034b0: ULDC.64 UR8, c[0x0][0x338] ;
+  last 5 BREAKs: 02d20:@P1 BREAK B4 ;, 02d30:@P1 BREAK B1 ;
+[s13_no_tlas_ret] insns=880 bars=B0..B10(11) BMOV=0 CALL=0 BREAK=15
+  lightCount: 00a80: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (2)
+    03410: ULDC.64 UR8, c[0x0][0x328] ;
+    03580: ULDC.64 UR8, c[0x0][0x338] ;
+  last 5 BREAKs: 02920:@P0 BREAK !P2, B8 ;, 02930:@P0 BREAK !P2, B1 ;, 02d20:@P0 BREAK !P2, B9 ;, 02d30:@P0 BREAK !P2, B8 ;, 02d40:@P0 BREAK !P2, B1 ;
+[s13_tlas_1level] insns=880 bars=B0..B9(10) BMOV=0 CALL=0 BREAK=16
+  lightCount: 00a80: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (2)
+    033e0: ULDC.64 UR8, c[0x0][0x328] ;
+    03550: ULDC.64 UR8, c[0x0][0x338] ;
+  last 5 BREAKs: 028a0:@P1 BREAK !P2, B1 ;, 02c90:@P1 BREAK !P2, B8 ;, 02ca0:@P1 BREAK !P2, B7 ;, 02cb0:@P1 BREAK !P2, B1 ;, 02e00:@!P1 BREAK B4 ;
+[s13_ptxO0] insns=2752 bars=B0..B10(11) BMOV=0 CALL=0 BREAK=14
+  epilogue overwrites lightCount UR? NO!
+  last 5 BREAKs: 08830:@!P1 BREAK B7 ;, 08840:@!P1 BREAK B8 ;, 08850:@!P1 BREAK B4 ;, 08dd0:@P2 BREAK B6 ;, 08de0:@P2 BREAK B3 ;
+[s13_ptxO1] insns=880 bars=B0..B7(8) BMOV=0 CALL=0 BREAK=11
+  lightCount: 00ad0: ULDC UR8, c[0x0][0x288] ;
+  epilogue overwrites lightCount UR? YES (1)
+    02fe0: ULDC.64 UR8, c[0x0][0x2f8] ;
+  last 5 BREAKs: 028e0:@P1 BREAK !P2, B6 ;, 028f0:@P1 BREAK !P2, B4 ;, 02ce0:@P1 BREAK !P2, B6 ;, 02cf0:@P1 BREAK !P2, B4 ;, 02db0:@!P0 BREAK B1 ;
+
+=== PART 3: Running Step 13 GPU tests in ONE single srun allocation ===
+srun: job 512693 queued and waiting for resources
+srun: job 512693 has been allocated resources
+--- s13_stub_blas_5line ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x154509605200 (lo32=0x09605200 POS)
+========= ERROR SUMMARY: 0 errors
+--- s13_stub_blas_loop ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x14fb89605200 (lo32=0x89605200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- s13_no_blas_break ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x154537605200 (lo32=0x37605200 POS)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0xbe0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s13_no_blas_break.cu:591
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x154537605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x154537605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0xbe0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s13_no_blas_break.cu:591
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x154537605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x154537605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0xbe0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s13_no_blas_break.cu:591
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x154537605264 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x154537605200 of size 96 bytes
+--- s13_no_tlas_ret ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1551e1605200 (lo32=0xe1605200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- s13_tlas_1level ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x15237b605200 (lo32=0x7b605200 POS)
+========= ERROR SUMMARY: 0 errors
+--- s13_ptxO0 ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x149fa7605200 (lo32=0xa7605200 NEG)
+========= ERROR SUMMARY: 0 errors
+--- s13_ptxO1 ---
+[VMM_XYZ] d_xyzTable=0x700000000008 (lo32=0x00000008 signed=8) d_lights=0x1487a5605200 (lo32=0xa5605200 NEG)
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0xbe0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s13_base.cu:590
+=========     by thread (1,0,1) in block (43,97,5)
+=========     Address 0x1487a5605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x1487a5605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0xbe0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s13_base.cu:590
+=========     by thread (2,0,1) in block (43,97,5)
+=========     Address 0x1487a5605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x1487a5605200 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const GpuSceneView &, const GpuRay &)+0xbe0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s13_base.cu:590
+=========     by thread (3,0,1) in block (43,97,5)
+=========     Address 0x1487a5605260 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x1487a5605200 of size 96 bytes
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step13_out.txt ===

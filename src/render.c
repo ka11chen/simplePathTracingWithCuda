@@ -834,6 +834,11 @@ static inline LightIntensity sampleNEE(Complex n1, Complex n2,
     Point nxtStart = fixedNextStart(collidePoint, N, transmission);
     l = unitVector(vecMinus(point, nxtStart));
 
+    // The point is drawn from the whole light sphere, but only the half facing us is visible: the
+    // light hides its own far side. visibilityTest skips src, so reject the far side here, or the
+    // light is counted about twice. The PDF stays 1 / area, the same one pNEE uses for MIS.
+    if (vecDot(lightN, l) >= 0) return 0;
+
     Real BSDFTerm = BSDF(n1, n2, l, v, N, alpha, firstCollideObject, ray.wavelength, transmission);
 
     ReversedRay shadowRay = getRay(nxtStart, l, ray.wavelength);
@@ -914,9 +919,10 @@ static LightIntensity tracePath(ReversedRay initRay, Object **objects, LightSour
             rmin(firstCollideSourceResult.distance, firstCollideObjectResult.distance);
         throughput *= rexp(-extinctionFactor * travelingDistance);
 
-        // case 1: collide with nothing.
+        // case 1: collide with nothing. The ray leaves the scene, but the light that NEE gathered
+        // at earlier vertices stays in the result.
         if (firstCollideObject == NULL && firstCollideSource == NULL) {
-            return 0.0;
+            break;
         }
 
         // case 2: first collide with source, so we return the intensity of light source directly
@@ -953,13 +959,14 @@ static LightIntensity tracePath(ReversedRay initRay, Object **objects, LightSour
         }
 
         // case 3: we collide with an object first
-        NextSimulationData BSDFnxt = sampleBSDF(&firstCollideObjectResult, firstCollideObject,
-                                                objects, sources, &extinctionFactor, curRay, mt);
-        if (BSDFnxt.scalingFactor < error) break;
-
-        // this is used to inform the next loop to not calculate MIS
-        isSpecularBounce = BSDFnxt.isSpecularBounce;
-        Complex n1 = BSDFnxt.n1, n2 = BSDFnxt.n2;
+        // n1 is the medium the reversed ray is in, n2 the one on the other side (as in sampleBSDF)
+        bool hitFromInside = vecDot(firstCollideObjectResult.normalVector, curRay.direction) > 0;
+        Complex n1 = hitFromInside
+                         ? getObjectInsideRefractiveIndex(firstCollideObject, curRay.wavelength)
+                         : getObjectOutsideRefractiveIndex(firstCollideObject, curRay.wavelength);
+        Complex n2 = hitFromInside
+                         ? getObjectOutsideRefractiveIndex(firstCollideObject, curRay.wavelength)
+                         : getObjectInsideRefractiveIndex(firstCollideObject, curRay.wavelength);
 
         // only smooth metal and transparent texture need not to do NEE
         Real roughness = getObjectRoughness(firstCollideObject);
@@ -967,14 +974,25 @@ static LightIntensity tracePath(ReversedRay initRay, Object **objects, LightSour
         bool isPureDelta = alpha < error && (isObjectInsideFullyTransparent(firstCollideObject) ||
                                              isObjectInsideHalfTransparent(firstCollideObject) ||
                                              isObjectInsideMetallic(firstCollideObject));
+        // NEE comes before sampleBSDF: the direct light at this point does not depend on the next
+        // direction, so a failed BSDF sample must not drop it. It also gets the extinction of the
+        // medium the ray is in now, before sampleBSDF switches it to the next ray's medium.
         if (!isPureDelta) {
-            Point collidePoint = BSDFnxt.collidePoint;
+            Point collidePoint = vecAdd(
+                curRay.start, vecMultiply(firstCollideObjectResult.distance, curRay.direction));
             // we have multiplied the result in sampleNEE by MIS weight
             LightIntensity NEEres =
                 sampleNEE(n1, n2, &firstCollideObjectResult, firstCollideObject, collidePoint,
                           objects, sources, mt, curRay, extinctionFactor);
             intensity += throughput * NEEres;
         }
+
+        NextSimulationData BSDFnxt = sampleBSDF(&firstCollideObjectResult, firstCollideObject,
+                                                objects, sources, &extinctionFactor, curRay, mt);
+        if (BSDFnxt.scalingFactor < error) break;
+
+        // this is used to inform the next loop to not calculate MIS
+        isSpecularBounce = BSDFnxt.isSpecularBounce;
 
         throughput *= BSDFnxt.scalingFactor;
         preRay = curRay;

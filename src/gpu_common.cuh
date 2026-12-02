@@ -15,9 +15,14 @@ static constexpr GpuReal GPU_INF = 1e300;
 #else
 typedef float GpuReal;
 static constexpr GpuReal GPU_EPS = 1e-6f;
-static constexpr GpuReal GPU_T_EPS = 1e-4f;
-static constexpr GpuReal GPU_MOVE_EPS = 2e-4f;
-static constexpr GpuReal GPU_SSS_BACKSTEP = 5e-4f;
+// Float hit points are off by about 1e-4 at the scene scale (coordinates near 1000), so these
+// are 10x the old values (docs/development/GPU_FLOAT_EPSILON_BUG.md, fix A): smaller ones let a
+// new ray start on the wrong side of the surface it leaves. Keep MOVE_EPS > T_EPS (an offset ray
+// must not re-hit its own surface) and SSS_BACKSTEP > T_EPS (a walk that stops before a boundary
+// must still find it).
+static constexpr GpuReal GPU_T_EPS = 1e-3f;
+static constexpr GpuReal GPU_MOVE_EPS = 2e-3f;
+static constexpr GpuReal GPU_SSS_BACKSTEP = 5e-3f;
 static constexpr GpuReal GPU_INF = 1e30f;
 #endif
 

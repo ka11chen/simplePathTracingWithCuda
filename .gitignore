@@ -16,3 +16,5 @@ Makefile
 Claude.md
 out*
 sppSweep
+report*
+checkMachine.sh

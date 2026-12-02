@@ -1,0 +1,10 @@
+pathtracer-scene 1
+# Centred version: sphere in the middle of the frame, light visible at the upper right.
+# GPU/CPU-1 of the image mean without the light disc: about +13% at 4096 spp.
+resolution 400 300
+camera -200 200 -150 150 0 500        # pinhole at (0, 0, 500), looking toward -z
+material air air
+material white whitePlastic
+interface ballI white air roughness=1
+sphere ballI  0 0 -600 100
+light 180 120 -500 15 blackbody=6500

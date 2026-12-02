@@ -1,0 +1,14 @@
+pathtracer-scene 1
+# Minimal GPU-vs-CPU mismatch from scene 01: one opaque white sphere, one light, nothing else.
+# Expected: only the side of the sphere facing the light is lit; the far side stays black.
+# GPUbaseline 9bbd898 lights the far side too: image mean GPU/CPU-1 = about +285% at 128 spp.
+# Same camera as scenes/01.txt.
+resolution 600 400
+camera -165 165 -32 188 0 440
+
+material air air
+material white whitePlastic
+interface porcelain white air roughness=1
+
+sphere porcelain 396 94 -800 100
+light 180 480 -660 68 blackbody=13500 scale=0.8

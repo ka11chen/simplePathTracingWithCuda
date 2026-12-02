@@ -1234,15 +1234,18 @@ __global__ LB_SSS void sampleSssKernel(GpuSceneView scene, int maxDepth, int sss
         }
         stepsDone = i + 1;
 
-        GpuReal bestT = GPU_INF;
+        GpuReal xi = g_max(GPU_EPS, rng.nextReal());
+        GpuReal walkDistance = (sigmaT < GPU_EPS) ? GPU_INF : (-g_log(xi) / sigmaT);
+
+        // Only boundaries reached during this step can end the random walk, so the BLAS query
+        // stops at walkDistance. The AABB entry test is strict (tmin < maxT); round the limit up
+        // by one representable value so a boundary exactly at walkDistance is still found.
+        GpuReal bestT = g_min(nextafter(walkDistance, GPU_INF), GPU_INF);
         GpuVec3 invDir = safeInvDir(rayDir);
         int hitPrim = traverseBvhClosest<HasPolygons>(
             scene.sssBvhNodes, scene.sssPrims, scene.polyVerts2D, blasRoot, rayStart, rayDir,
             invDir, bestT);
         GpuReal boundaryDistance = (hitPrim >= 0) ? bestT : GPU_INF;
-
-        GpuReal xi = g_max(GPU_EPS, rng.nextReal());
-        GpuReal walkDistance = (sigmaT < GPU_EPS) ? GPU_INF : (-g_log(xi) / sigmaT);
 
         if (walkDistance >= boundaryDistance) {
             GpuReal step = (boundaryDistance > GPU_SSS_BACKSTEP)

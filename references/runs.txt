@@ -4,3 +4,9 @@ scattering seed=999 BENCH width=720 height=480 spp=4096 maxDepth=32 threads=30 s
 example seed=999 BENCH width=720 height=480 spp=4096 maxDepth=32 threads=30 seed=999 time_s=763.610220 Msamples_per_s=1.853796
 geometry seed=999 BENCH width=720 height=480 spp=4096 maxDepth=32 threads=30 seed=999 time_s=4585.425384 Msamples_per_s=0.308712
 mac_desktop seed=999 BENCH width=960 height=600 spp=4096 maxDepth=32 threads=30 seed=999 time_s=18437.742433 Msamples_per_s=0.127960
+01 seed=1000 BENCH width=600 height=400 spp=4096 maxDepth=32 threads=30 seed=1000 time_s=103.540521 Msamples_per_s=9.494254
+diffuse seed=1000 BENCH width=720 height=480 spp=4096 maxDepth=32 threads=30 seed=1000 time_s=138.998114 Msamples_per_s=10.184150
+scattering seed=1000 BENCH width=720 height=480 spp=4096 maxDepth=32 threads=30 seed=1000 time_s=545.254076 Msamples_per_s=2.596180
+example seed=1000 BENCH width=720 height=480 spp=4096 maxDepth=32 threads=30 seed=1000 time_s=794.273655 Msamples_per_s=1.782229
+geometry seed=1000 BENCH width=720 height=480 spp=4096 maxDepth=32 threads=30 seed=1000 time_s=4060.666420 Msamples_per_s=0.348607
+mac_desktop seed=1000 BENCH width=960 height=600 spp=4096 maxDepth=32 threads=30 seed=1000 time_s=16773.918895 Msamples_per_s=0.140653

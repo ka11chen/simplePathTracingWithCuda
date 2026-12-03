@@ -311,7 +311,7 @@ Switching to top-down delta debugging from `vis_nolights` (`6,208` insns, `0` `B
   - Using the true `kOccMaskB2` and exact 9-node TLAS, **every unfixed mode (`m0_fm`, `m0_O3`, `m0_ptxO1`, `m1_delay_fm`, `m2_loop_fm`, `m3_bvh_fm`, `m3_bvh_O3`, `m3_bvh_ptxO1`) FAILED**, while `m3_bvh_ptxO0` and `m3_bvh_fix` (`USE_FIX=1`) **PASSED (`0 errors`)**.
   - **`m0_ptxO1`** reproduces the entire failure in **only 360 SASS instructions total**, **`B0..B4` (5 barriers)**, **`0` `BMOV`**, **`0` `CALL`**, **1 `BREAK` (`00ec0: @P2 BREAK B3`)**, and **1 warp (32 threads)**.
 
-### 8.6 Steps 15–19: Direct `clock64()` Proof of Hopper `sm_90` Hardware `BSYNC` Escape (`step15_out.txt` – `step19_out.txt`)
+### 8.6 Steps 15–19: Direct `clock64()` Observation of Early `BSYNC B0` Release on `sm_90` (`step15_out.txt` – `step19_out.txt`)
 - **Step 15 (`step15_out.txt`)**: Complete instruction-by-instruction audit of all 360 instructions of `m0_ptxO1` confirmed **zero static SASS defects**: all 32 lanes enter `00260: BSSY B0, 0x1080` in lockstep, zero `BREAK B0`/`BMOV` exist, all loop exits target `01070: BSYNC B0`, and `UR8` is written only at `002b0` (`lightCount = 4`) and `010e0` (`d_xyzTable`, strictly after `01070: BSYNC B0`). Even adding `__syncwarp();` right after `tracePath()` still failed because `ptxas` replaced `bar.warp.sync 0xffffffff` immediately after `BSYNC B0` with a **`NOP`** (`01090: NOP`).
 - **Step 16 (`step16_out.txt`)**:
   - Confirmed **1-warp CTA (`dim3(8,4,1)` = 32 threads total in entire GPU grid)** still reproduces the bug (`m0_1warp` FAIL; `m0_xyz4` PASS vs `m0_xyz8` FAIL; `m0_fix` PASS; `m0_ptxO0` PASS). Even `__syncthreads()` (`BAR.SYNC.DEFER_BLOCKING 0x0`) did not stop it in a 1-warp CTA because CTA barriers count warps rather than individual lanes within a warp.
@@ -333,7 +333,7 @@ Switching to top-down delta debugging from `vis_nolights` (`6,208` insns, `0` `B
     [no_iter2] after_B2=15095 -> after_B1=15181 (+86 cyc)        -> b3=15238                  -> afterTP(ALL 32)=20212
     [fix]      after_B2=15641 -> after_B1=15760 (+119 cyc)       -> b3=15856                  -> afterTP(ALL 32)=21117
     ```
-  - This pins the premature `BSYNC B0` release to the **exact 74-cycle window** where the 10 NEE lanes arrive at `00f90: BSYNC B1`: instead of waking `B1`, the H100 hardware wakes the 5 `EXIT` lanes waiting at `01070: BSYNC B0`, runs them through the entire epilogue (`~816` cycles) to `EXIT`, and only then resumes `BSYNC B1` for the 27 remaining lanes.
+  - This pins the premature `BSYNC B0` release to the **exact 74-cycle window** where the 10 NEE lanes arrive at `00f90: BSYNC B1`: instead of resuming `B1` first, the 5 `EXIT` lanes waiting at `01070: BSYNC B0` are released early, run through the entire epilogue (`~816` cycles) to `EXIT`, and only then do the remaining 27 lanes complete `BSYNC B1` (whether triggered by an undocumented `ptxas` `BSSY`/`BREAK`/`BSYNC` lowering rule or `sm_90` hardware/ITS behavior remains open).
 - **Step 19 (`step19_out.txt`) — Final Single-File Verification & `-Xptxas -O0` Proof**:
   - Single-file `repro_ptxas_ur_bug/repro_h100_bsync_bug.cu` passed all native & `compute-sanitizer` checks (`-O3`, `--use_fast_math`, `-Xptxas -O1` crash natively at `off=0x10000000` and fail memcheck at `off=256`; `-DUSE_FIX=1` and `-Xptxas -O0` pass memcheck).
   - **Decisive `-Xptxas -O0` `clock64()` result**:

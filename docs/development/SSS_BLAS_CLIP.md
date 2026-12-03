@@ -66,7 +66,7 @@ GpuReal boundaryDistance = (hitPrim >= 0) ? bestT : GPU_INF;
 | Check | Result |
 |---|---|
 | `relMAE` new vs `GPUbaseline`, all 7 scenes, 256 and 2000 spp (H100) | **0.0000**; channel biases identical |
-| Error against the CPU 2×4096-spp references (`01`, `diffuse`, `example`, `geometry`, `scattering`) | `err_ratio` **1.000** on every scene |
+| Error against the CPU 2×4096-spp references (`01`, `diffuse`, `example`, `geometry`, `scattering`; the old set from before the NEE energy fixes) | `err_ratio` **1.000** on every scene |
 | `compute-sanitizer memcheck` (`scattering` 160×96 / 163×101, `mac_desktop` 163×101, `02` 194×130, `geometry` 120×80) | 0 errors |
 | GB10 local run | 99.7–100% of pixels bit-identical; the rest differ by ~1e-19 from `atomicAdd` order |
 

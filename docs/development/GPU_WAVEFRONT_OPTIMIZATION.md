@@ -33,7 +33,7 @@ Per `optimization.md`:
 - Pure CUDA software BVH & intersection (no hardware RT cores / OptiX).
 - No third-party ray tracing libraries.
 - Preserve existing program structure and C API (`example.c`, `src/pathTracing.c`, `src/multithreads.c`, `src/gpu_render.h` untouched).
-- Preserve rendering output (numerical parity with CPU baseline 2.0 references in `references/*.xyz`, including FP32 default and `-DGPU_DOUBLE` support).
+- Preserve rendering output (numerical parity with CPU baseline 2.0 references in `references/*.xyz`, including FP32 default and `-DGPU_DOUBLE` support). Those references predate the NEE energy fixes and have since been replaced; see [NEE_ENERGY_BUGS.md](NEE_ENERGY_BUGS.md).
 - Preserve the per-lane volatile `lightCountPtr` workaround against the CUDA 12.6 `ptxas` `sm_90` uniform-register (`UR`) bug (see [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md)).
 
 ---

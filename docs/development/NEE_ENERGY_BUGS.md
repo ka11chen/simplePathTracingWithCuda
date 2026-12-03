@@ -14,11 +14,11 @@
 | 4 | GPU `src/gpu_common.cuh`（只有 GPU） | float 版的容許誤差跟 float 精度同一個數量級，新光線有時從表面的錯誤一側出發 | 不透明球背對燈的那一面發亮；`01` 場景 GPU 比 CPU 暗 4.6% 的原因 |
 
 - **確認方式：** 一面被小球形燈照亮的白牆、一顆只有一盞燈照亮的白球，兩者都有解析解。修正前 CPU 和 GPU 的牆都只有理論值的 2%；四個問題都修正後，CPU 和 GPU 都在 1% 以內，球背面是 0。
-- **影響：** `references/` 裡的 CPU 參考圖帶著 bug 1–3，**全部要重新產生**。修正後各場景整張圖的平均亮度變化從 −12%（diffuse）到 +96%（01）。
-- **修正狀態（都只在本機，還沒 push）：**
+- **影響：** 原本 `references/` 裡的 CPU 參考圖帶著 bug 1–3，**已經用修正後的 CPU 重新產生**（含 `mac_desktop`）。修正後各場景整張圖的平均亮度變化從 −12%（diffuse）到 +96%（01）。
+- **修正狀態（已合併並 push 到 `CPU-baseline`、`GPUbaseline`）：**
   - CPU：分支 `fix/nee-energy`（從 `origin/CPU-baseline` `0f27f93`），commit `8fab37e`。
   - GPU：分支 `fix/nee-energy-gpu`（從 `origin/GPUbaseline` `9bbd898`），commit `f6880ea`（同 CPU 的修正，`src/render.c`）、`da7dbe6`（GPU 的 bug 1–3）、`e64bf52`（bug 4，採用 [GPU_FLOAT_EPSILON_BUG.md](GPU_FLOAT_EPSILON_BUG.md) 的修法 A）。
-- **建議：** 跟隊友確認修法後合併兩個分支，再用修正後的 CPU 重新產生參考圖、重新量 CPU baseline 和 GPU 加速比。
+- **建議：** 跟隊友確認修法，重新量 CPU baseline 和 GPU 加速比。
 
 ## 症狀：場景 01 的 GPU 比 CPU 暗
 
@@ -192,7 +192,7 @@ example 慢了約 2%，其他場景在雜訊範圍內。01 和 mac_desktop 是�
 
 ## 影響
 
-- **參考圖：** `references/` 的 CPU 參考圖（2×4096 spp）帶著 bug 1–3，必須用修正後的 CPU 重新產生。用 20 執行緒，現有 5 個場景約 3.5 小時；`mac_desktop`（960×600）估計另外約 7 小時（8 spp 試跑速度 0.18 Msamples/s，修正前的 binary）。
+- **參考圖：** 舊的 CPU 參考圖（2×4096 spp）帶著 bug 1–3，已經用修正後的 CPU 重新產生（CPU-baseline `75dc688`，GPUbaseline 也複製了一份）。6 個場景用 30 執行緒共約 13 小時，其中 `mac_desktop` 每個種子約 5 小時。新參考圖跟舊的比，整張圖 Y 平均：01 +96.2%、diffuse −12.3%、example +17.4%、geometry +16.3%、scattering +15.7%，跟下表 64 spp 的估計一致。
 - **畫面亮度：** 修正後的 CPU（64 spp）跟舊參考圖比，Y 通道平均：
 
   | 01 | diffuse | example | geometry | scattering |
@@ -214,8 +214,9 @@ example 慢了約 2%，其他場景在雜訊範圍內。01 和 mac_desktop 是�
 ## 建議的下一步
 
 - [ ] 跟寫 CPU、GPU 程式的隊友確認四個修法，特別是 bug 3 附帶的衰減係數行為改變，以及 GPU 新增的 `SHADOW_ADD_ONLY` 模式。
-- [ ] 合併 `fix/nee-energy` 到 `CPU-baseline`、`fix/nee-energy-gpu` 到 `GPUbaseline`。
-- [ ] 用修正後的 CPU 重新產生 `references/`（含 `mac_desktop`），重新量 CPU baseline。
+- [x] 合併 `fix/nee-energy` 到 `CPU-baseline`、`fix/nee-energy-gpu` 到 `GPUbaseline`。
+- [x] 用修正後的 CPU 重新產生 `references/`（含 `mac_desktop`）。
+- [ ] 重新量 CPU baseline，以及 [BENCHMARK.md](BENCHMARK.md) 參考圖品質表裡「CPU 256 spp 對參考圖的 relMAE」那一欄。
 - [ ] 在 nano5 H100 上重新跑 GPU 的計時與正確性比對。
 - [ ] 考慮把兩個解析測試加進 repo，作為能量守恆的回歸測試。
 
@@ -223,7 +224,7 @@ example 慢了約 2%，其他場景在雜訊範圍內。01 和 mac_desktop 是�
 
 | 項目 | 版本 |
 | --- | --- |
-| CPU 原始 | `origin/CPU-baseline`，產生參考圖的 binary（sha256 開頭 `6996e16382d58981`），20 執行緒 |
+| CPU 原始 | `origin/CPU-baseline`，產生舊參考圖的 binary（sha256 開頭 `6996e16382d58981`），20 執行緒 |
 | CPU 修正後 | `fix/nee-energy` `8fab37e`，gcc `-O2 -DDOUBLE_AS_REAL`，20 執行緒 |
 | GPU 原始 | `origin/GPUbaseline` `9bbd898`，`CUDA_ARCH=sm_121`，float |
 | GPU 修正後 | `fix/nee-energy-gpu` `e64bf52`，`CUDA_ARCH=sm_121`，float |

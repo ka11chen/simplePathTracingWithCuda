@@ -127,26 +127,33 @@ GPU 的判斷方法：GPU 跑 256 spp，和參考圖比較 relMAE。
 
 ### 參考圖檔案
 
-位置 `references/`，**有加進 git**（10 個 `.xyz` 共約 75 MB）。這些圖是在 CPU-baseline 分支用 CPU baseline 2.0（tag `CPU_baseline_2.0`）產生的，已經修正 SSS 多邊形 bug。原本的 `sppSweep/ref.xyz`、`ref2.xyz` 有那個 bug，**不要再用**。
+位置 `references/`，**有加進 git**（12 個 `.xyz` 共約 100 MB）。這些圖是在 CPU-baseline 分支 `8fab37e` 產生的（2026-12-02，30 執行緒），已經修正 SSS 多邊形 bug 和三個 NEE 能量 bug（見 [NEE_ENERGY_BUGS.md](NEE_ENERGY_BUGS.md)）。
+
+- **舊參考圖不要再用：** CPU baseline 2.0（tag `CPU_baseline_2.0`）產生的那一版帶著 NEE bug，修正後整張圖平均亮度差 −12% 到 +96%。更早的 `sppSweep/ref.xyz`、`ref2.xyz` 還另外帶著 SSS 多邊形 bug。
+- **binary 不完全對應 commit：** `info.txt` 記錄產生時 `git dirty: YES`，所以實際用的 binary 只能用它的 sha256（開頭 `96bc4b40ee3089f7`）辨認。
 
 | 檔案 | 內容 |
 | --- | --- |
-| `<場景>_s999.xyz`、`<場景>_s1000.xyz` | 5 個場景（`scenes/` 的 `01`、`diffuse`、`example`、`geometry`、`scattering`），4096 spp，種子 999 和 1000。8192 spp 參考圖就是兩張的平均 |
+| `<場景>_s999.xyz`、`<場景>_s1000.xyz` | 6 個場景（`scenes/` 的 `01`、`diffuse`、`example`、`geometry`、`scattering`、`mac_desktop`），4096 spp，種子 999 和 1000。8192 spp 參考圖就是兩張的平均 |
 | `info.txt`、`runs.txt`、`sha256.txt`、`makeRefs.sh` | 產生時的設定、耗時、checksum、腳本 |
 
 品質檢查（Y 通道）：
 
 | 場景 | 參考圖本身的雜訊（relMAE） | 30×30 區塊差距的 95% 分位數 | CPU 256 spp（種子 42）對參考圖的 relMAE |
 | --- | --- | --- | --- |
-| 01 | 0.057 | 1.4% | 0.314 |
-| diffuse | 0.021 | 0.6% | 0.116 |
-| example | 0.063 | 1.8% | 0.317 |
-| geometry | 0.036 | 1.0% | 0.203 |
-| scattering | 0.059 | 2.1% | 0.310 |
+| 01 | 0.035 | 0.9% | 待重新量測 |
+| diffuse | 0.021 | 0.6% | 待重新量測 |
+| example | 0.053 | 1.6% | 待重新量測 |
+| geometry | 0.031 | 0.7% | 待重新量測 |
+| scattering | 0.051 | 1.8% | 待重新量測 |
+| mac_desktop | 0.045 | 1.2% | 待重新量測 |
 
-- **GPU 跑 256 spp**，每個場景的 relMAE 應該接近最後一欄。明顯更大就要查。
+- **參考圖本身的雜訊：** 兩張種子的圖互比，`mean|s999 − s1000| / 2 ÷ 平均亮度`（同 `analyzeSpp.py`）。
+- **區塊差距：** 把兩張圖各切成 30×30 像素的區塊取平均（不滿 30 的邊緣捨去），每塊算 `|s999 − s1000| ÷ 兩者平均`，取 95% 分位數。這是兩張 4096 spp 之間的差距，8192 spp 平均圖本身的誤差約是一半。
+- **CPU 256 spp 那一欄**要用修正後的 CPU 重新跑。舊參考圖時的值（01 0.314、diffuse 0.116、example 0.317、geometry 0.203、scattering 0.310）已經不能用。
+- **GPU 跑 256 spp**，每個場景的 relMAE 應該接近最後一欄（重新量測之前，可以改跟同一份參考圖上 CPU 256 spp 的結果直接比）。明顯更大就要查。
 - 再加上逐區比較（第 5 節「誤差指標」），整張圖的 relMAE 抓不到局部的偏差。
-- 要重新產生的話，在 CPU-baseline 分支執行 `makeRefs.sh`（約 2 小時），詳見那邊的 `docs/development/BENCHMARK.md`。
+- 要重新產生的話，在 CPU-baseline 分支執行 `makeRefs.sh`，詳見那邊的 `docs/development/BENCHMARK.md`。30 執行緒每個種子約 6.5 小時，兩個種子共約 13 小時，其中 `mac_desktop` 每個種子約 5 小時（`runs.txt`）。
 
 ---|---|
 | `ref.xyz`、`ref.txt`、`ref.info` | 4096 spp，種子 999 |

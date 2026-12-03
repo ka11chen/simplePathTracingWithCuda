@@ -1,0 +1,172 @@
+=== PART 1: Check v6_m0_syncwarp SASS around 01040..01140 ===
+  01040: FSEL R3, RZ, 0.10000000149011611938, !P0 ;
+  01050: FADD.FTZ R0, R3, R8 ;
+  01060: FADD.FTZ R0, R9, R0 ;
+  01070: BSYNC B0 ;
+  01080: FSETP.GEU.FTZ.AND P0, PT, |R0|, +INF , PT ;
+  01090: NOP ;
+  010a0: HFMA2.MMA R5, -RZ, RZ, 0, 0 ;
+  010b0: IMAD.MOV.U32 R7, RZ, RZ, RZ ;
+  010c0: IMAD.MOV.U32 R3, RZ, RZ, RZ ;
+  010d0: @P0 EXIT ;
+  010e0: ULDC UR4, c[0x0][0x250] ;
+  010f0: ULDC.64 UR8, c[0x0][0x248] ;
+  01100: UISETP.GE.AND UP0, UPT, UR4, 0x1, UPT ;
+  01110: FSETP.GEU.FTZ.AND P1, PT, R15.reuse, 390, PT ;
+  01120: UISETP.EQ.U32.AND UP1, UPT, UR8, URZ, UPT ;
+  01130: FSETP.GT.FTZ.AND P0, PT, R15, 835, PT ;
+  01140: BSSY B0, 0x1390 ;
+
+=== Generating Step 16 standalone .cu variants from repro_v6.cu ===
+Generated 5 Step 16 variants cleanly.
+
+=== PART 2: Build Step 16 variants (-Xptxas -O1 --use_fast_math, ANYHIT_MODE=0) + SASS check ===
+[m0_argv] insns=360
+  early ISETP..UR: ['000e0:ISETP.GE.AND P0, PT, R6, UR7, PT ;', '00670:ISETP.GE.AND P2, PT, R23, UR8, PT ;']
+  BSYNC B0 / WARPSYNC / BAR.SYNC: ['01070:BSYNC B0 ;', '01370:BSYNC B0 ;']
+  ALL ULDC..UR8: ['00060:ULDC UR8, c[0x0][0x264] ;', '002b0:ULDC UR8, c[0x0][0x240] ;', '010e0:ULDC.64 UR8, c[0x0][0x248] ;']
+[m0_fix] insns=368
+  early ISETP..UR: ['000e0:ISETP.GE.AND P0, PT, R7, UR7, PT ;', '00690:ISETP.GE.AND P1, PT, R25, UR8, PT ;']
+  BSYNC B0 / WARPSYNC / BAR.SYNC: ['010b0:BSYNC B0 ;', '013b0:BSYNC B0 ;']
+  ALL ULDC..UR8: ['00060:ULDC UR8, c[0x0][0x264] ;', '002f0:ULDC UR8, c[0x0][0x240] ;', '01120:ULDC.64 UR8, c[0x0][0x248] ;']
+[m0_bar_ws] insns=360
+  early ISETP..UR: ['000e0:ISETP.GE.AND P0, PT, R6, UR7, PT ;', '00670:ISETP.GE.AND P2, PT, R23, UR8, PT ;']
+  BSYNC B0 / WARPSYNC / BAR.SYNC: ['01070:BSYNC B0 ;', '01380:BSYNC B0 ;']
+  ALL ULDC..UR8: ['00060:ULDC UR8, c[0x0][0x264] ;', '002b0:ULDC UR8, c[0x0][0x240] ;', '010f0:ULDC.64 UR8, c[0x0][0x248] ;']
+[m0_1warp] insns=360
+  early ISETP..UR: ['000c0:ISETP.GE.AND P0, PT, R0, UR7, PT ;', '00650:ISETP.GE.AND P2, PT, R23, UR8, PT ;']
+  BSYNC B0 / WARPSYNC / BAR.SYNC: ['01040:BSYNC B0 ;', '01340:BSYNC B0 ;']
+  ALL ULDC..UR8: ['00280:ULDC UR8, c[0x0][0x240] ;', '010b0:ULDC.64 UR8, c[0x0][0x248] ;']
+[m0_1w_st] insns=360
+  early ISETP..UR: ['000c0:ISETP.GE.AND P0, PT, R0, UR7, PT ;', '00650:ISETP.GE.AND P2, PT, R23, UR8, PT ;']
+  BSYNC B0 / WARPSYNC / BAR.SYNC: ['01040:BSYNC B0 ;', '01050:BAR.SYNC.DEFER_BLOCKING 0x0 ;', '01350:BSYNC B0 ;']
+  ALL ULDC..UR8: ['00280:ULDC UR8, c[0x0][0x240] ;', '010c0:ULDC.64 UR8, c[0x0][0x248] ;']
+[m0_ts] insns=368
+  early ISETP..UR: ['000c0:ISETP.GE.AND P0, PT, R0, UR7, PT ;', '006a0:ISETP.GE.AND P2, PT, R23, UR8, PT ;']
+  BSYNC B0 / WARPSYNC / BAR.SYNC: ['01090:BSYNC B0 ;', '013f0:BSYNC B0 ;']
+  ALL ULDC..UR8: ['002a0:ULDC UR8, c[0x0][0x240] ;', '01160:ULDC.64 UR8, c[0x0][0x248] ;']
+
+=== PART 3: Running Step 16 GPU tests in ONE single srun allocation ===
+srun: job 514529 queued and waiting for resources
+srun: job 514529 has been allocated resources
+--- m0_xyz4 (off=4) ---
+OK USE_FIX=0 ANYHIT_MODE=0
+========= ERROR SUMMARY: 0 errors
+--- m0_xyz8 (off=8) ---
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_argv.cu:101
+=========     by thread (1,0,1) in block (0,0,0)
+=========     Address 0x153b59e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x153b59e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_argv.cu:101
+=========     by thread (2,0,1) in block (0,0,0)
+=========     Address 0x153b59e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x153b59e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_argv.cu:101
+=========     by thread (3,0,1) in block (0,0,0)
+=========     Address 0x153b59e00864 is out of bounds
+--- m0_fix (off=256) ---
+OK USE_FIX=1 ANYHIT_MODE=0
+========= ERROR SUMMARY: 0 errors
+--- m0_ptxO0 (off=256) ---
+OK USE_FIX=0 ANYHIT_MODE=0
+========= ERROR SUMMARY: 0 errors
+--- m0_bar_ws (off=256) ---
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_bar_warpsync.cu:101
+=========     by thread (1,0,1) in block (0,0,0)
+=========     Address 0x1466f7e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1466f7e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_bar_warpsync.cu:101
+=========     by thread (2,0,1) in block (0,0,0)
+=========     Address 0x1466f7e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1466f7e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3a0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_bar_warpsync.cu:101
+=========     by thread (3,0,1) in block (0,0,0)
+=========     Address 0x1466f7e00864 is out of bounds
+--- m0_1warp (off=256) ---
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x370 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_1warp.cu:101
+=========     by thread (1,0,0) in block (0,0,0)
+=========     Address 0x14abc9e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14abc9e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x370 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_1warp.cu:101
+=========     by thread (2,0,0) in block (0,0,0)
+=========     Address 0x14abc9e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14abc9e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x370 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_1warp.cu:101
+=========     by thread (3,0,0) in block (0,0,0)
+=========     Address 0x14abc9e00864 is out of bounds
+--- m0_1w_st (off=256) ---
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x370 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_1warp_syncthr.cu:101
+=========     by thread (1,0,0) in block (0,0,0)
+=========     Address 0x1545d9e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1545d9e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x370 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_1warp_syncthr.cu:101
+=========     by thread (2,0,0) in block (0,0,0)
+=========     Address 0x1545d9e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x1545d9e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x370 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_1warp_syncthr.cu:101
+=========     by thread (3,0,0) in block (0,0,0)
+=========     Address 0x1545d9e00864 is out of bounds
+--- m0_ts (off=256, OOB?) ---
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3c0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_ts.cu:101
+=========     by thread (1,0,0) in block (0,0,0)
+=========     Address 0x14c147e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14c147e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3c0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_ts.cu:101
+=========     by thread (2,0,0) in block (0,0,0)
+=========     Address 0x14c147e00864 is out of bounds
+=========     and is 5 bytes after the nearest allocation at 0x14c147e00800 of size 96 bytes
+========= Invalid __global__ read of size 4 bytes
+=========     at intersectSceneLights(const SceneView &, const Ray &)+0x3c0 in /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/.tmp_s16_m0_ts.cu:101
+=========     by thread (3,0,0) in block (0,0,0)
+=========     Address 0x14c147e00864 is out of bounds
+--- m0_ts (off=4, FULL clock64 timestamp table!) ---
+OK xyzOff=4 (relative clock64 cycles from warp start):
+lane | role  |     b0 |     b1 |     b2 |     b3 | after_tracePath
+   0 | EXIT  |      0 |   3448 |   8635 |     -1 |  16007
+   1 | NEE   |      0 |   3448 |   8635 |  17161 |  18995
+   2 | NEE   |      0 |   3448 |   8635 |  17161 |  18310
+   3 | NEE   |      0 |   3448 |   8635 |  17161 |  18995
+   4 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+   5 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+   6 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+   7 | NEE   |      0 |   3448 |   8635 |  17161 |  19662
+   8 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+   9 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  10 | NEE   |      0 |   3448 |   8635 |  17161 |  24086
+  11 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  12 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  13 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  14 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  15 | EXIT  |      0 |   3448 |     -1 |     -1 |  16007
+  16 | EXIT  |      0 |   3448 |   8635 |     -1 |  16007
+  17 | NEE   |      0 |   3448 |   8635 |  17161 |  24086
+  18 | NEE   |      0 |   3448 |   8635 |  17161 |  24086
+  19 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  20 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  21 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  22 | EXIT  |      0 |   3448 |   8635 |     -1 |  16007
+  23 | EXIT  |      0 |   3448 |   8635 |     -1 |  16007
+  24 | NEE   |      0 |   3448 |   8635 |  17161 |  24086
+  25 | NEE   |      0 |   3448 |   8635 |  17161 |  18310
+  26 | NEE   |      0 |   3448 |   8635 |  17161 |  18995
+  27 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  28 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  29 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  30 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+  31 | DELTA |      0 |   3448 |   8635 |  17161 |  24086
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step16_out.txt ===

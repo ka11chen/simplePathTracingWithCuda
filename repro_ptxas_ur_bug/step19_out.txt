@@ -1,0 +1,91 @@
+=== PART 1: Build single-file repro_h100_bsync_bug.cu in all modes ===
+
+=== PART 2: Inspect -Xptxas -O0 visibilityTest BREAKs (for comparison) ===
+  008b0: BSSY B0, 0x4440 ;
+  010d0: BSSY B1, 0x1960 ;
+  011e0: BSSY B2, 0x1320 ;
+  01310: BSYNC B2 ;
+  01400: BSSY B4, 0x1670 ;
+  01570: BSSY B5, 0x1640 ;
+  01630: BSYNC B5 ;
+  01660: BSYNC B4 ;
+  017c0: BSSY B4, 0x1890 ;
+  01880: BSYNC B4 ;
+  01950: BSYNC B1 ;
+  02480: BSSY B1, 0x4190 ;
+  026e0: BSSY B2, 0x3df0 ;
+  02730: BSSY B3, 0x29e0 ;
+  02850: BSSY B4, 0x2970 ;
+  02960: BSYNC B4 ;
+  029d0: BSYNC B3 ;
+  02a10: BSSY B3, 0x2cc0 ;
+  02b30: BSSY B4, 0x2c50 ;
+  02c40: BSYNC B4 ;
+  02cb0: BSYNC B3 ;
+  02cf0: BSSY B3, 0x2fa0 ;
+  02e10: BSSY B4, 0x2f30 ;
+  02f20: BSYNC B4 ;
+  02f90: BSYNC B3 ;
+  037a0: BSSY B3, 0x3d90 ;
+  03890: BSSY B4, 0x3b70 ;
+  03af0: @P2 BREAK B4 ;
+  03b00: @P2 BREAK B3 ;
+  03b60: BSYNC B4 ;
+  03bb0: BSSY B4, 0x3d70 ;
+  03d60: BSYNC B4 ;
+  03d80: BSYNC B3 ;
+  03de0: BSYNC B2 ;
+  03df0: BSSY B4, 0x4080 ;
+  03f70: BSSY B5, 0x4040 ;
+  04030: BSYNC B5 ;
+  04070: BSYNC B4 ;
+  04180: BSYNC B1 ;
+  041a0: BSSY B1, 0x42b0 ;
+  042a0: BSYNC B1 ;
+  04430: BSYNC B0 ;
+  046b0: BSSY B0, 0x5320 ;
+  048c0: BSSY B1, 0x4990 ;
+  04980: BSYNC B1 ;
+  04c30: BSSY B1, 0x4d00 ;
+  04cf0: BSYNC B1 ;
+  05310: BSYNC B0 ;
+  059e0: EXIT ;
+  05ab0: BSSY B5, 0x6090 ;
+  06080: BSYNC B5 ;
+  06180: BSSY B3, 0x6440 ;
+  06430: BSYNC B3 ;
+  06610: BSSY B2, 0x7120 ;
+  06860: BSSY B3, 0x6940 ;
+  06930: BSYNC B3 ;
+  06950: BSSY B3, 0x6a10 ;
+  06a00: BSYNC B3 ;
+  06c40: BSSY B3, 0x6f40 ;
+  06f30: BSYNC B3 ;
+  07110: BSYNC B2 ;
+
+=== PART 3: Run all tests in ONE single srun allocation ===
+srun: job 514623 queued and waiting for resources
+srun: job 514623 has been allocated resources
+--- Native uninstrumented runs (NO compute-sanitizer) ---
+  -O3       off=4:          OK USE_FIX=0 xyzOff=0x4
+  -O3       off=0x10000000: CUDA error: an illegal memory access was encountered
+  -fm       off=0x10000000: CUDA error: an illegal memory access was encountered
+  -ptxas O1 off=0x10000000: CUDA error: an illegal memory access was encountered
+  -ptxas O0 off=0x10000000: OK USE_FIX=0 xyzOff=0x10000000
+  -DUSE_FIX off=0x10000000: OK USE_FIX=1 xyzOff=0x10000000
+
+--- compute-sanitizer --tool memcheck (off=256) ---
+  [O3] ========= Invalid __global__ read of size 4 bytes
+  [fm] ========= Invalid __global__ read of size 4 bytes
+  [O1] ========= Invalid __global__ read of size 4 bytes
+  [O0] ========= ERROR SUMMARY: 0 errors
+  [fix] ========= ERROR SUMMARY: 0 errors
+
+--- MILLION-DOLLAR clock64() CONVERGENCE CHECK (native, off=4) ---
+  [clk_O3] CLOCKS USE_FIX=0: b2=9585 after_B2=17990 after_B1=18237 b3=18303 afterTP(EXIT0=18063, NEE2=19553, DELTA4=27494)
+CUDA error: an illegal memory access was encountered
+  [clk_fm]   [clk_O1] CLOCKS USE_FIX=0: b2=8862 after_B2=16638 after_B1=16896 b3=16962 afterTP(EXIT0=16711, NEE2=18219, DELTA4=25561)
+  [clk_O0] CLOCKS USE_FIX=0: b2=41022 after_B2=85648 after_B1=87222 b3=87646 afterTP(EXIT0=85934, NEE2=97264, DELTA4=146767)
+  [clk_fix] CLOCKS USE_FIX=1: b2=9667 after_B2=17718 after_B1=17843 b3=17932 afterTP(EXIT0=24209, NEE2=24209, DELTA4=24209)
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step19_out.txt ===

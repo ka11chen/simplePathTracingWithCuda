@@ -12,7 +12,7 @@ This document records the CUDA runtime bugs encountered while bringing up `rende
 | # | Symptom | Root Cause | Fix | Commit |
 |---|---|---|---|---|
 | 1 | `CUDA error: operation not supported on global/shared address space` (`cudaErrorInvalidAddressSpace`, error 717) on kernel launch | Non-inlined device helpers + generic address-space pointer resolution across local/global/constant frames (`static __constant__ GpuSceneView`) | Mark device helpers `__device__ __forceinline__`, pass `GpuSceneView` by value (removing `static __constant__`), add `__launch_bounds__(128)` | `9a66219` |
-| 2 | Intermittent `illegal memory access`; ASLR-dependent `Invalid __global__ read` at `d_lights + 0x64` (`lights[4].center.y`) under `compute-sanitizer --tool memcheck` | **`ptxas` `sm_90` / Hopper `BSYNC` + `UR` bug (`-O1`/`-O2`/`-O3`)** — epilogue `ULDC` after outer `BSYNC` executes early and overwrites the warp-uniform register (`UR8`/`UR5`) holding `scene.lightCount` while 10 lanes remain in `tracePath`; isolated to early `return false;` inside `visibilityTest`'s nested TLAS `while`/`for` loop (see [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md)) | Load `lightCount` per-lane at kernel entry from a 32-element `const volatile int` device array (`d_lightCount`) into per-thread `R` registers; derive `pinnedMaxDepth` from it (also proven sufficient alone via `vA` bisect) | `670461a` |
+| 2 | Intermittent `illegal memory access`; ASLR-dependent `Invalid __global__ read` at `d_lights + 0x64` (`lights[4].center.y`) under `compute-sanitizer --tool memcheck` | **Suspected convergence-barrier (`BSYNC`) issue on `sm_90` (hardware vs. `ptxas` attribution unknown)** — SASS that passes static `BSSY`/`BSYNC` checks lets 5 early-exit lanes pass the outer `BSYNC B0` early and execute epilogue `ULDC`, overwriting the warp-uniform register (`UR8`/`UR5`) holding `scene.lightCount = 4` while 27 lanes remain in `tracePath` (see [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md)) | Load `lightCount` per-lane at kernel entry from a 32-element `const volatile int` device array (`d_lightCount`) into per-thread `R` registers (`670461a`, protects `lightCount` only — see risk note below); additionally avoid multi-level early `return` out of nested BVH `while`/`for` loops (`occluded = true; break;` + `if (occluded) break;` eliminates the premature `BSYNC` release itself) | `670461a` |
 
 ---
 
@@ -39,7 +39,7 @@ Device helper functions in `src/gpu_render.cu` were marked only `__device__` (no
 
 ---
 
-## Issue 2: Intermittent `illegal memory access` — `ptxas` `sm_90` `UR8` Bug (`670461a`)
+## Issue 2: Intermittent `illegal memory access` — Suspected `sm_90` `BSYNC` + `UR` Clobber (`670461a`)
 
 ### Symptoms
 - Without `compute-sanitizer`: the program succeeded on most runs and intermittently crashed with `CUDA error: an illegal memory access was encountered`.
@@ -65,16 +65,19 @@ In `-O3` / `-Xptxas -O1` builds, `ptxas` stores `scene.lightCount` (`= 4`) in `U
    In `ptxO1`, `UR8` is written **only twice** in the entire 10,784-instruction binary: `00f40: ULDC UR8, c[0x0][0x288]` (`lightCount = 4`) before the loop, and `285e0: ULDC.64 UR8, c[0x0][0x2f8]` (`scene.xyzTable`) strictly **after** `28570: BSYNC B9`. Using CUDA VMM (`cuMemAddressReserve`) on the unmodified `ptxO1` binary (zero kernel changes, `d_lights` `NEG`):
    - `d_xyzTable = 0x700000000004` (`lo32 = 4`) → **`0 errors`**
    - `d_xyzTable = 0x700000000008` (`lo32 = 8`) → **`Invalid __global__ read` at `d_lights + 0x60` (`i = 4`), exact same 10 threads**
-4. **Trigger isolation (`BMOV` ruled out; narrowed to 1 line in `visibilityTest`)**:
-   - Branchless `rayXsegmentIntersection` (`fm_no_bmov`) eliminated all `BMOV` barrier spills (`0` `BMOV`s in the entire kernel) yet still failed identically.
-   - Replacing the single early return `if (anyHitObjectBlas(...)) return false;` inside `visibilityTest`'s nested TLAS `while`/`for` loop with `if (anyHitObjectBlas(...)) occluded = true;` (`no_tlas_ret`) flipped **FAIL → PASS (`0 errors`)** while keeping **12 barriers** (`B0..B11`), `0` `BMOV`s, `UR5` overwritten with `blockDim.x = 8` in the epilogue, and identical physics/rays/bounces.
-   - Full SASS audits, VMM proofs, and ablation tables are documented in [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md).
+4. **Trigger isolation, standalone reproducer, and Step 20 verification (`repro_ptxas_ur_bug/repro_h100_bsync_bug.cu`)**:
+   - Branchless `rayXsegmentIntersection` eliminated all `BMOV` barrier spills (`0` `BMOV`s) yet still failed identically; top-down delta debugging reduced the reproducer to a **100% standalone single-file kernel (`360` SASS insns, `B0..B4`, `0` `BMOV`, `0` `CALL`, `1` `BREAK`, 1 single 32-thread warp `dim3(8,4,1)`)** that crashes **natively** without `compute-sanitizer` (`off=4` PASS vs `off=0x10000000` `cudaErrorIllegalAddress`) under **all three `sm_90`-capable CUDA toolkits on the cluster (`12.2.91`, `12.4.99`, `12.6.85`, driver `550.127.08`)**.
+   - Line-by-line `-Xptxas -O0` SASS audit confirmed `0` paths bypassing `BSYNC B0` and `0` `BREAK B0`/`BMOV B0`. Dynamic `__activemask()` verification confirmed all 32 lanes enter `BSSY B0` in lockstep (`0xffffffff`), while right after `BSYNC B0` the 5 early-exit lanes see **`0x00c18001`** (only those 5 lanes) across **`-O0`, `-O1`, and `-O3`**; attribution between `sm_90` hardware/ITS and `ptxas` remains open (no CUDA 12.8+ available on the cluster).
+   - Replacing `if (anyHitObjectBlas(...)) return false;` inside `visibilityTest`'s nested TLAS `while`/`for` loop with 1-level `occluded = true; break;` + `if (occluded) break;` (`USE_FIX=1`) eliminates both the OOB fault and the early `BSYNC B0` exit (`__activemask() == 0xffffffff` for all 32 lanes).
+   - **Workaround assessment (`670461a`)**: Live-`UR` SASS audit of `670461a` confirmed the **only** `UR` live across `tracePath` is `UR6` (`c[0x0][0x208]`), which is never overwritten in the epilogue, and a 4-pattern VMM determinism test (`small_pos`, `large_pos`, `small_neg`, `large_neg`) produced byte-for-byte identical RGB `.txt` outputs (`sha256 = ae3f1cc8...`, with expected FP64 `atomicAdd` order ULP variance in `.xyz`). However, `pinnedLightCount` protects only `lightCount` — applying the 1-level break fix in `visibilityTest` is still recommended so future edits cannot expose another live `UR`.
+   - Full 20-step SASS audits, VMM proofs, ablation tables, and reproducer commands are documented in [PTXAS_INVESTIGATION.md](PTXAS_INVESTIGATION.md).
 
 ### Why Simpler Workarounds Fail
 - **`#pragma unroll 1` alone**: Does not stop `ptxas` from holding `scene.lightCount` in `UR8`.
 - **Empty `asm volatile("" : "+r"(nLights))` alone**: `cicc` emits `// begin inline asm` / `// end inline asm` with no instructions into the PTX, and `ptxas` still hoists the `.param` load (`c[0x0]`) into `UR8` before the loop and emits `MOV R21, UR8` right before the empty asm block.
 - **Loading from a 1-element `const int *` without per-lane addressing**: All lanes read the same address, so `ptxas` can still classify the address/value as warp-uniform.
-- **`-Xptxas -O0`**: Fixes the bug, but disables all backend optimizations and severely degrades GPU rendering performance.
+- **`-Xptxas -O0`**: Avoids the OOB crash (by not caching `lightCount` in a `UR`), but severely degrades GPU rendering performance (~6.3× slower), and Step 20 confirmed via audited SASS + `__activemask()` that the 5 early-exit lanes still pass `BSYNC B0` with mask `0x00c18001` at `-O0`.
+- **`__syncwarp()` / `bar.warp.sync 0xffffffff` immediately after the outer loop**: `ptxas` optimizes it to a `NOP` because `ptxas` assumes the preceding `BSYNC B0` has already converged all 32 lanes.
 
 ### Fix (Keeps Full `-O3` Performance)
 1. **Per-lane volatile load at kernel entry (`src/gpu_scene.cuh`, `src/gpu_scene.cu`, `src/gpu_render.cu`)**:
@@ -102,8 +105,9 @@ In `-O3` / `-Xptxas -O1` builds, `ptxas` stores `scene.lightCount` (`= 4`) in `U
 
 ## Guidelines to Avoid Repeating These Issues
 
-1. **Watch out for kernel-parameter loop bounds in heavily divergent kernels on `sm_90`**:
-   Any loop whose upper bound is a uniform kernel parameter (`c[0x0]`) held in a uniform register (`UR`) across deeply nested divergent control flow (`BSSY`/`BSYNC`/`BREAK`, especially multi-level early returns from nested `while`/`for` loops) is vulnerable to `ptxas` `sm_90` `BSYNC` + `UR` corruption at `-Xptxas -O1`/`-O2`/`-O3` — even with `--use_fast_math` and zero `BMOV` barrier spills. Derive such loop bounds from `pinnedLightCount` (or `pinnedLightCount - scene.lightCount` as a zero-valued per-thread offset) at the top of the kernel so they stay in per-thread `R` registers.
+1. **Watch out for kernel-parameter loop bounds & multi-level early returns in divergent loops on `sm_90`**:
+   - Avoid multi-level early `return` directly out of nested BVH `while`/`for` loops (use 1-level `occluded = true; break;` + `if (occluded) break;` instead), which eliminates the observed early `BSYNC` exit itself rather than only protecting one `UR`.
+   - Keep loop bounds derived from kernel parameters (`c[0x0]`) in per-thread `R` registers via `pinnedLightCount` as defense in depth, while bearing in mind that `pinnedLightCount` alone only protects `lightCount` if other `UR`s remain live across the loop.
 2. **Beware ASLR false passes when testing `UR` corruption under `compute-sanitizer`**:
    When an epilogue overwrites a loop-bound `UR` with a 64-bit `cudaMalloc` pointer, ~50% of runs get `(int32_t)lo32 < 0` and silently exit the loop early with `0` memcheck errors. Always verify either via multiple runs (logging pointer `lo32` sign), via CUDA VMM fixed address placement, or with `--use_fast_math` (which reuses `UR` for `blockDim.x > 0`).
 3. **Keep device helpers `__device__ __forceinline__` and avoid `static __constant__` structs** passed alongside complex local/global pointer graphs.

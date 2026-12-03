@@ -1,0 +1,153 @@
+=== Generating Step 20 sources (activemask probe + 670461a host-only VMM harness) ===
+/usr/lib64/python3.11/tarfile.py:2303: RuntimeWarning: The default behavior of tarfile extraction has been changed to disallow common exploits (including CVE-2007-4559). By default, absolute/parent paths are disallowed and some mode bits are cleared. See https://access.redhat.com/articles/7004769 for more details.
+  warnings.warn(
+Generated Step 20 activemask probe and 670461a VMM harness cleanly.
+
+=== PART 1: Exhaustive Line-by-Line -Xptxas -O0 SASS Audit ===
+--- Audit: clk_O0 (-Xptxas -O0 -DPRINT_CLOCKS=1) (insns=1824, outer B0 at 008b0 -> 04440) ---
+  CF before outer BSSY:
+    00040: @P0 BRA 0x60 ;
+    00740: @P0 BRA 0x59e0 ;
+    008b0: BSSY B0, 0x4440 ;
+  ALL insns mentioning B0:
+    008b0: BSSY B0, 0x4440 ;
+    04430: BSYNC B0 ;
+    046b0: BSSY B0, 0x5320 ;
+    05310: BSYNC B0 ;
+  Paths escaping B0 without BSYNC B0: 0 []
+  Nested same-barrier BSSY Bk: 0 []
+  All CS2R (clock64) ops (4):
+    00b40 [INSIDE_B0]: CS2R R32, SR_CLOCKLO ;
+    040a0 [INSIDE_B0]: CS2R R32, SR_CLOCKLO ;
+    041c0 [INSIDE_B0]: CS2R R32, SR_CLOCKLO ;
+    04440 [AFTER_BSYNC_B0]: CS2R R2, SR_CLOCKLO ;
+--- Audit: uninstrumented O0 (-Xptxas -O0) (insns=1744, outer B0 at 00940 -> 041a0) ---
+  CF before outer BSSY:
+    00040: @P0 BRA 0x60 ;
+    008c0: @P0 BRA 0x54e0 ;
+    00940: BSSY B0, 0x41a0 ;
+  ALL insns mentioning B0:
+    00940: BSSY B0, 0x41a0 ;
+    04190: BSYNC B0 ;
+    04330: BSSY B0, 0x4fa0 ;
+    04f90: BSYNC B0 ;
+  Paths escaping B0 without BSYNC B0: 0 []
+  Nested same-barrier BSSY Bk: 0 []
+
+=== PART 2: Build __activemask() probes + check SASS ===
+  [am_O1] 00170:VOTE.ANY R5, PT, PT ; | 00280:BSSY B0, 0x1110 ; | 00370:VOTE.ANY R5, PT, PT ; | 01100:BSYNC B0 ; | 01160:VOTE.ANY R11, PT, PT ; | 01200:ULDC.64 UR8, c[0x0][0x238] ; | 01250:BSSY B0, 0x14a0 ; | 01490:BSYNC B0 ;
+  [am_O3] 00160:VOTE.ANY R0, PT, PT ; | 00260:BSSY B0, 0x17c0 ; | 00370:VOTE.ANY R4, PT, PT ; | 017b0:BSYNC B0 ; | 01820:VOTE.ANY R4, PT, PT ; | 01880:ULDC.64 UR8, c[0x0][0x238] ; | 018c0:BSSY B0, 0x1d20 ; | 01d10:BSYNC B0 ; | 01d80:ULDC.64 UR8, c[0x0][0x260] ; | 01ec0:ULDC.64 UR8, c[0x0][0x270] ;
+  [am_O0] 00850:VOTE.ANY R11, PT, PT ; | 009a0:BSSY B0, 0x42d0 ; | 00c40:VOTE.ANY R32, PT, PT ; | 042c0:BSYNC B0 ; | 04440:VOTE.ANY R3, PT, PT ; | 04680:BSSY B0, 0x52f0 ; | 052e0:BSYNC B0 ;
+  [am_fix] 00170:VOTE.ANY R5, PT, PT ; | 00280:BSSY B0, 0x1140 ; | 00360:VOTE.ANY R5, PT, PT ; | 01130:BSYNC B0 ; | 01190:VOTE.ANY R11, PT, PT ; | 01230:ULDC.64 UR8, c[0x0][0x238] ; | 01280:BSSY B0, 0x14d0 ; | 014c0:BSYNC B0 ;
+
+=== PART 3: Discover available CUDA toolkits on cluster ===
+--- module avail cuda ---
+
+---------------------------------------------------------------------- /work/HPC_software/LMOD/nvidia/modulefiles ----------------------------------------------------------------------
+   cuda/11.6    cuda/12.2    cuda/12.4 (D)    cuda/12.6 (L)    nvhpc-hpcx-cuda12/24.7
+
+  Where:
+   D:  Default Module
+   L:  Module is loaded
+
+If the avail list is too long consider trying:
+
+"module --default avail" or "ml -d av" to just list the default modules.
+"module overview" or "ml ov" to display the number of modules for each name.
+
+Use "module spider" to find all possible modules and extensions.
+Use "module keyword key1 key2 ..." to search for all possible modules matching any of the "keys".
+
+
+--- /usr/local/cuda* & /opt/*cuda* ---
+/usr/local/cuda
+--- apptainer / singularity / pip ---
+/usr/bin/singularity
+--- current nvcc / ptxas version ---
+Built on Tue_Oct_29_23:50:19_PDT_2024
+Cuda compilation tools, release 12.6, V12.6.85
+Build cuda_12.6.r12.6/compiler.35059454_0
+Cuda compilation tools, release 12.6, V12.6.85
+Build cuda_12.6.r12.6/compiler.35059454_0
+Detected cuda modules: cuda/11.6
+cuda/12.2
+cuda/12.4
+cuda/12.6 (current: V12.6.85)
+  [module cuda/11.6] nvcc=V11.6.55
+nvcc fatal   : Value 'sm_90' is not defined for option 'gpu-architecture'
+  [module cuda/11.6] skipped/failed to build for sm_90
+  [module cuda/12.2] nvcc=V12.2.91
+  [module cuda/12.4] nvcc=V12.4.99
+  [module cuda/12.6] nvcc=V12.6.85
+
+=== PART 4: Build 670461a real-renderer VMM determinism harness + live-UR SASS audit ===
+670461a renderSamplesKernel: insns=10656, outer B9 at 00e40..27df0
+  URs written before loop, NOT rewritten in loop, READ inside loop: ['UR6']
+    UR6: pre=00120:ULDC.64 UR6, c[0x0][0x208] ; | overwritten in epilogue? no
+
+=== PART 5: Running ALL Step 20 GPU tests in ONE single srun allocation ===
+srun: job 514794 queued and waiting for resources
+srun: job 514794 has been allocated resources
+--- GPU info ---
+NVIDIA H100 80GB HBM3, 550.127.08
+
+--- Dynamic __activemask() checks (native off=4) ---
+  [am_O1] AM USE_FIX=0 allPre=0xffffffff:1 allB0=0xffffffff:1 | afterTP: EXIT0=0x00c18001 EXIT15=0x00c18001 NEE1=0x0400000a NEE2=0x02000004 DELTA4=0xf93e7f70 | b3: NEE1=0xff3e7ffe DELTA4=0xff3e7ffe
+  [am_O3] AM USE_FIX=0 allPre=0xffffffff:1 allB0=0xffffffff:1 | afterTP: EXIT0=0x00c18001 EXIT15=0x00c18001 NEE1=0x0400000a NEE2=0x02000004 DELTA4=0xf93e7f70 | b3: NEE1=0xff3e7ffe DELTA4=0xff3e7ffe
+  [am_O0] AM USE_FIX=0 allPre=0xffffffff:1 allB0=0xffffffff:1 | afterTP: EXIT0=0x00c18001 EXIT15=0x00c18001 NEE1=0x0400000a NEE2=0x02000004 DELTA4=0xf93e7f70 | b3: NEE1=0xff3e7ffe DELTA4=0xff3e7ffe
+  [am_fix] AM USE_FIX=1 allPre=0xffffffff:1 allB0=0xffffffff:1 | afterTP: EXIT0=0xffffffff EXIT15=0xffffffff NEE1=0xffffffff NEE2=0xffffffff DELTA4=0xffffffff | b3: NEE1=0xff3e7ffe DELTA4=0xff3e7ffe
+
+--- Verify __activemask() binaries still OOB at off=256 (compute-sanitizer) ---
+  [am_O1] ========= Invalid __global__ read of size 4 bytes
+  [am_O3] ========= Invalid __global__ read of size 4 bytes
+  [am_O0] ========= ERROR SUMMARY: 0 errors
+  [am_fix] ========= ERROR SUMMARY: 0 errors
+
+--- Multi-version CUDA toolkit tests ---
+  [cuda_12_2 O3  off=0x10000000] CUDA error: an illegal memory access was encountered
+  [cuda_12_2 fix off=0x10000000] OK USE_FIX=1 xyzOff=0x10000000
+  [cuda_12_2 clk off=4]          CLOCKS USE_FIX=0: b2=9148 after_B2=17186 after_B1=17434 b3=17500 afterTP(EXIT0=17260, NEE2=18748, DELTA4=26774)
+  [cuda_12_4 O3  off=0x10000000] CUDA error: an illegal memory access was encountered
+  [cuda_12_4 fix off=0x10000000] OK USE_FIX=1 xyzOff=0x10000000
+  [cuda_12_4 clk off=4]          CLOCKS USE_FIX=0: b2=9769 after_B2=17816 after_B1=18063 b3=18129 afterTP(EXIT0=17889, NEE2=19382, DELTA4=27412)
+  [cuda_12_6 O3  off=0x10000000] CUDA error: an illegal memory access was encountered
+  [cuda_12_6 fix off=0x10000000] OK USE_FIX=1 xyzOff=0x10000000
+  [cuda_12_6 clk off=4]          CLOCKS USE_FIX=0: b2=9754 after_B2=17788 after_B1=18035 b3=18101 afterTP(EXIT0=17861, NEE2=19355, DELTA4=27381)
+
+--- Real-renderer 670461a VMM determinism test (4 low-32-bit patterns, --spp 64 --seed 42) ---
+  Running 670461a [small_pos] hint=0x0000700000000000 off=0x00000008
+[VMM_670461a] d_xyzTable=0x700000000008 (lo32=0x00000008)
+[VMM_670461a] d_accumX=0x700001000008 d_accumY=0x700002000008 d_accumZ=0x700003000008 d_counts=0x700004000008
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.364252 Msamples_per_s=60.722775
+  Running 670461a [large_pos] hint=0x0000700070000000 off=0x00000100
+[VMM_670461a] d_xyzTable=0x700070000100 (lo32=0x70000100)
+[VMM_670461a] d_accumX=0x700071000100 d_accumY=0x700072000100 d_accumZ=0x700073000100 d_counts=0x700074000100
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.364816 Msamples_per_s=60.628903
+  Running 670461a [small_neg] hint=0x0000700080000000 off=0x00000008
+[VMM_670461a] d_xyzTable=0x700080000008 (lo32=0x80000008)
+[VMM_670461a] d_accumX=0x700081000008 d_accumY=0x700082000008 d_accumZ=0x700083000008 d_counts=0x700084000008
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.363966 Msamples_per_s=60.770561
+  Running 670461a [large_neg] hint=0x00007000f0000000 off=0x00000100
+[VMM_670461a] d_xyzTable=0x7000f0000100 (lo32=0xf0000100)
+[VMM_670461a] d_accumX=0x7000f1000100 d_accumY=0x7000f2000100 d_accumZ=0x7000f3000100 d_counts=0x7000f4000100
+BENCH width=720 height=480 spp=64 maxDepth=32 threads=1 seed=42 time_s=0.364747 Msamples_per_s=60.640314
+  SHA256 comparison (.txt and .xyz):
+ae3f1cc86770d493fc0f0b6a70b0a2e805019dc72d09ed28a92b5f56b570a3f1  /tmp/s20_670461a_large_neg.txt
+ae3f1cc86770d493fc0f0b6a70b0a2e805019dc72d09ed28a92b5f56b570a3f1  /tmp/s20_670461a_large_pos.txt
+ae3f1cc86770d493fc0f0b6a70b0a2e805019dc72d09ed28a92b5f56b570a3f1  /tmp/s20_670461a_small_neg.txt
+ae3f1cc86770d493fc0f0b6a70b0a2e805019dc72d09ed28a92b5f56b570a3f1  /tmp/s20_670461a_small_pos.txt
+66b22783906bed2fda4a4e2bdd4f9ad16caac6171d91548619ea98a4d7dfdf46  /tmp/s20_670461a_large_neg.xyz
+2f455fa88ad712bab689443c3351aa7726b4077c2a2da8fcc02d699f1f3ee3a0  /tmp/s20_670461a_large_pos.xyz
+9f2454a383150bfd88a6cf977db02709634e5a425f25bfd88a641b54c5153aa2  /tmp/s20_670461a_small_neg.xyz
+8b351e87a909ffe6d5161ed65b4ebb6e7cc3b75690ed5f1085d402fe6ff55222  /tmp/s20_670461a_small_pos.xyz
+  Byte-for-byte cmp against small_pos:
+    txt small_pos == large_pos (IDENTICAL)
+    xyz small_pos != large_pos (DIFFERS!)
+    txt small_pos == small_neg (IDENTICAL)
+    xyz small_pos != small_neg (DIFFERS!)
+    txt small_pos == large_neg (IDENTICAL)
+    xyz small_pos != large_neg (DIFFERS!)
+  670461a compute-sanitizer check (large_pos):
+========= ERROR SUMMARY: 0 errors
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step20_out.txt ===

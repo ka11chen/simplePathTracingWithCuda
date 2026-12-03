@@ -1,0 +1,37 @@
+=== Generating Step 18 instrumented variant ===
+Generated Step 18 variants cleanly.
+
+=== PART 1: Build Step 18 variants ===
+
+=== PART 2: Running Step 18 GPU tests in ONE single srun allocation ===
+srun: job 514592 queued and waiting for resources
+srun: job 514592 has been allocated resources
+--- NATIVE UNINSTRUMENTED CRASH TEST (NO compute-sanitizer!) ---
+nat_O1  off=4:          OK USE_FIX=0 ANYHIT_MODE=0
+nat_O1  off=0x10000000: CUDA error: an illegal memory access was encountered
+nat_O3  off=0x10000000: CUDA error: an illegal memory access was encountered
+nat_fix off=0x10000000: OK USE_FIX=1 ANYHIT_MODE=0
+
+--- EXACT EVENT ORDERING (b2 -> after_B2 -> after_B1 -> b3 -> afterTP) [native, off=4] ---
+[full]
+  b2=8208  after_B2(l1=15120,l2=15120,l18=15120)  after_B1(l1=16010,l4=16010)  b3(l1=16067,l4=16067)  afterTP(EXIT0=15194,NEE2=17216,DELTA4=22797)
+[no_iter8]
+  b2=8221  after_B2(l1=15278,l2=15278,l18=15278)  after_B1(l1=16171,l4=16171)  b3(l1=16228,l4=16228)  afterTP(EXIT0=15352,NEE2=17376,DELTA4=22951)
+[no_iter6]
+  b2=8199  after_B2(l1=15073,l2=15073,l18=15073)  after_B1(l1=15159,l4=15159)  b3(l1=15216,l4=15216)  afterTP(EXIT0=20249,NEE2=20249,DELTA4=20249)
+[no_iter3]
+  b2=8224  after_B2(l1=15337,l2=15337,l18=15337)  after_B1(l1=15423,l4=15423)  b3(l1=15480,l4=15480)  afterTP(EXIT0=20507,NEE2=20507,DELTA4=20507)
+[no_iter2]
+  b2=8198  after_B2(l1=15095,l2=15095,l18=15095)  after_B1(l1=15181,l4=15181)  b3(l1=15238,l4=15238)  afterTP(EXIT0=20212,NEE2=20212,DELTA4=20212)
+[fix]
+  b2=8490  after_B2(l1=15641,l2=15641,l18=15641)  after_B1(l1=15760,l4=15760)  b3(l1=15856,l4=15856)  afterTP(EXIT0=21117,NEE2=21117,DELTA4=21117)
+
+--- VERIFY ts_full & ts_no_iter8 STILL OOB AT off=256 (compute-sanitizer) ---
+  [ts_full] ========= Invalid __global__ read of size 4 bytes
+  [ts_no_iter8] ========= Invalid __global__ read of size 4 bytes
+  [ts_no_iter6] ========= ERROR SUMMARY: 0 errors
+  [ts_no_iter3] ========= ERROR SUMMARY: 0 errors
+  [ts_no_iter2] ========= ERROR SUMMARY: 0 errors
+  [ts_fix] ========= ERROR SUMMARY: 0 errors
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step18_out.txt ===

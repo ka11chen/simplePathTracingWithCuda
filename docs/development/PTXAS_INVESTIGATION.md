@@ -2,9 +2,9 @@
 
 Branch: `GPUbaseline`  
 Target hardware / toolchain: NVIDIA H100 (`sm_90`), CUDA 12.6 (`nvcc` / `ptxas`)  
-Related files: `docs/development/CUDA_RUNTIME_BUGS.md`, `repro_ptxas_ur_bug/` (`probe_registers.sh`, `probe_full.txt`, `efba1c8_sass.txt`)
+Related files: `docs/development/CUDA_RUNTIME_BUGS.md`, `repro_ptxas_ur_bug/` (`repro_h100_bsync_bug.cu`, `probe_registers.sh`, `probe_full.txt`, `efba1c8_sass.txt`)
 
-This document records everything tested, verified, and ruled out while investigating the `Invalid __global__ read` at `d_lights + 0x64` (`lights[4].center.y`), including the full 10,640-instruction SASS audit of the exact faulting binary, hypotheses **disproven** by static verification, and what remains if we later bisect `670461a` to file a bug report with NVIDIA.
+This document records the investigation into the `Invalid __global__ read` at `d_lights + 0x64` (`lights[4].center.y`) on NVIDIA H100 (`sm_90`, CUDA `12.6.85`, driver `550.127.08`). What is directly observed is that SASS that appears statically valid under the `BSSY`/`BSYNC` model lets a 5-lane subset pass the outer `BSYNC B0` early on H100 and overwrite a warp-uniform register (`UR8`/`UR5`) live across the loop — **attribution between `sm_90` hardware/ITS and `ptxas` remains open** (no newer CUDA toolkit is currently available on the cluster). A **100% standalone single-file reproducer** (`repro_ptxas_ur_bug/repro_h100_bsync_bug.cu`) reproduces the native uninstrumented crash without `compute-sanitizer`.
 
 ---
 
@@ -146,35 +146,50 @@ While `efba1c8_sass.txt` passed every standard static check above, the full audi
 | `compute-sanitizer` instrumentation bug | **Ruled out** | Uninstrumented binary also intermittently crashes with `illegal memory access` on H100. |
 | A `CALL.REL.NOINC` callee or wide `UR` op inside `tracePath` overwrote `UR8` or `R6` | **Disproven** | Verified in raw hex across all 4 full SASS dumps (`efba1c8`, `ptxO1`, `fastmath`, `no_normal`): zero writes to the `lightCount` `UR` (`UR8`/`UR5`) between pre-loop `ULDC` and post-`BSYNC` epilogue; `fastmath` has 0 `CALL`s in `intersectSceneLights` and still fails identically. |
 | Missing stall / scoreboard wait or static `BSSY`/`BSYNC`/`BREAK`/`CALL` conflict in SASS | **Disproven** | Automated CFG verifier found 0 barrier conflicts across `B0..B11`; all Hopper control words on loop tails are bit-for-bit identical across failing and passing builds. |
-| `ptxas -O2`/`-O3`-only optimization bug | **Disproven** (§8.1) | `-Xptxas -O1` fails identically at `+0x4710` (`d_lights + 0x60`). Only `-Xptxas -O0` passes. |
-| `UR8` / `B9` / `v3Unit` / FP32 `CALL.REL.NOINC` stubs inside `intersectSceneLights` | **Disproven** (§7, §8.1) | `--use_fast_math` uses `UR5` + `B11` with 0 `CALL`s and no `v3Unit` in `intersectSceneLights` and still fails identically; `vB` and `log_nni` (`intersectSphereDistance`) still fail 100% when `lo32 > 0`. |
-| `BMOV` barrier spilling (12+ nested barriers) | **Disproven** (§8.3) | `vmm_fm_nobmov` (branchless `rayXsegmentIntersection`) has **0 `BMOV`s** in the entire kernel and still fails identically; `blas_one_prim` fails with only **9 barriers** (`B0..B8`, 0 `BMOV`s). |
-| Epilogue `ULDC` after outer `BSYNC` executes early and overwrites the `lightCount` `UR` (`UR8`/`UR5`) while 10 lanes of warp `z=1` are still in the bounce loop | **100% Proven** (§8.2–§8.3) | **15/15 ASLR correlation** (`p < 0.00003`) + **exact 4-byte VMM bit-level proof** on unmodified `ptxO1`: `d_xyzTable = 0x700000000004` (`lo32 = 4`) → `0 errors`; `d_xyzTable = 0x700000000008` (`lo32 = 8`) → `Invalid __global__ read` at `d_lights + 0x60` (`i = 4`), even with `d_lights` `NEG`. In `ptxO1`, `285e0: ULDC.64 UR8, c[0x0][0x2f8]` (after `28570: BSYNC B9`) is literally the **only** other write to `UR8` in the entire 10,784-instruction binary. |
-| Early `return false;` inside `visibilityTest`'s nested TLAS `while`/`for` loop (`BSYNC B5; @!P0 BREAK B6; @!P0 BREAK B7; @!P0 BRA BSYNC_B8`) triggers the outer `BSYNC` escape | **Strongly Isolated** (§8.4) | Replacing `if (anyHitObjectBlas(...)) return false;` with `if (anyHitObjectBlas(...)) occluded = true;` (`no_tlas_ret`) flips **FAIL → PASS (`0 errors`)** while keeping **12 barriers** (`B0..B11`), **0 `BMOV`s**, `UR5` overwritten with `blockDim.x = 8` in the epilogue, and identical physics/rays/bounces. |
-| Keeping `lightCount` out of a uniform register (per-lane volatile load) is sufficient to fix it | **Confirmed sufficient** (§7, §8.1) | Variant A (`vA`) and `no_ur8` pass cleanly at full `-O3` with zero performance regression. |
+| `ptxas -O1/-O2/-O3`-only optimization bug vs. `sm_90` hardware/ITS / `BSYNC` contract | **Observed at `-O0`/`-O1`/`-O3` across CUDA 12.2, 12.4, 12.6; attribution open** (§8.7) | Full line-by-line `-Xptxas -O0` SASS audit (both `clk_O0` and uninstrumented `O0`) verified `0` paths escaping `B0` without `BSYNC B0`, `0` `BREAK B0`/`BMOV B0`, and `CS2R` strictly at `04440` (immediately after `04430: BSYNC B0`). Dynamic `__activemask()` verified `0xffffffff` before and inside `BSSY B0` (`b0`) and **`0x00c18001`** (the 5 `EXIT` lanes only) right after `BSYNC B0` at **`-O0`, `-O1`, and `-O3`**, while `-DUSE_FIX=1` gives **`0xffffffff`**. Reproduces identically under CUDA `12.2.91`, `12.4.99`, and `12.6.85` on driver `550.127.08`. Attribution between `sm_90` hardware/ITS and `ptxas` remains open (no CUDA 12.8+ available on the cluster). |
+| Epilogue `ULDC` after outer `BSYNC` executes early and overwrites the `lightCount` `UR` (`UR8`/`UR5`) while other lanes of the warp are still in the bounce loop | **Confirmed** (§8.2–§8.7) | **15/15 ASLR correlation** (`p < 0.00003`) + **exact 4-byte VMM bit-level proof** on unmodified `ptxO1` (`d_xyzTable = 0x700000000004` → PASS vs `0x700000000008` → FAIL with identical SASS) + **native uninstrumented crash** (`repro_h100_bsync_bug.cu`: `off=4` PASS vs `off=0x10000000` `cudaErrorIllegalAddress`) + dynamic `__activemask()` (`0x00c18001` right after `BSYNC B0`) + `clock64()` timeline. |
+| Suspected convergence-barrier (`BSYNC`) issue on `sm_90` triggered by multiple `BREAK` arrivals inside `visibilityTest`'s nested TLAS `while`/`for` loop | **Observed (attribution unknown)** (§8.4–§8.7) | Reproduces on a **single 32-thread warp (`dim3(8,4,1)`)**, **360 SASS insns**, **`B0..B4` (5 barriers)**, **`0` `BMOV`**, **`0` `CALL`**, **1 `BREAK` (`00ec0: @P2 BREAK B3`)**, natively without `compute-sanitizer`, and across CUDA `12.2.91`, `12.4.99`, and `12.6.85`. Changing **only 1 data bit** in `kOccMask` (`no_iter2`/`no_iter3`/`no_iter6`, **zero SASS change**) or replacing `return false;` with 1-level `occluded = true; break;` + `if (occluded) break;` (`-DUSE_FIX=1`) eliminates the fault and restores `__activemask() == 0xffffffff` at `BSYNC B0`. |
+| Keeping `lightCount` out of a uniform register (`670461a` `pinnedLightCount`) fixes the OOB read, **but carries workaround risk** if other `UR`s become live across `tracePath` | **Verified safe in `670461a` today; fragility remains** (§6, §7, §8.7) | Step 20 live-`UR` SASS audit of `670461a` confirmed the **only** `UR` live across `tracePath` is `UR6` (constant-bank descriptor `c[0x0][0x208]`), which is **not** overwritten in the epilogue; 4-pattern VMM determinism test produced bit-identical RGB `.txt` outputs across `small_pos`, `large_pos`, `small_neg`, and `large_neg` (`sha256 = ae3f1cc8...`, with expected FP64 `atomicAdd` order ULP variance in `.xyz`). However, `pinnedLightCount` protects only `lightCount`; avoiding multi-level `return` out of nested BVH `while`/`for` loops (`USE_FIX=1`) fixes the `BSYNC` escape itself. |
 
 ---
 
-## 5. Standalone Reproducer Attempts (`repro_ptxas_ur_bug/`)
+## 5. Standalone Reproducer (`repro_ptxas_ur_bug/repro_h100_bsync_bug.cu`)
 
-1. **Attempt 1 (`repro.cu` v1, ~370-line mini raytracer)**: **0 errors** across `-O3`, `-Xptxas -O2`, `-Xptxas -O0`, and `-DUSE_FIX` (`repro_ptxas_ur_bug/result.txt`). Lower barrier depth; lacked the `visibilityTest` TLAS early-return structure.
-2. **Attempt 2 (`repro.cu` v2, ~155-line multi-exit loop + 6 epilogue `atomicAdd`s)**: **0 errors**. Modeled a missing `BSYNC` before epilogue `ULDC.64`; lacked nested `while`/`for` + multi-level `BREAK` early return.
-3. **Attempt 3 (`repro_minimal.cu` at `NEST = 7, 9, 10, 11`, Step 6)**: **0 errors** (`step6_out.txt`). Reached `B0..B8` (9 barriers) and reused `UR8` in the epilogue, but had two gaps revealed by Step 6's `no_tlas_ret` breakthrough: (a) its epilogue overwrote `UR8` with a `cudaMalloc` pointer (50% ASLR `NEG` masking) rather than `blockDim.x`, and (b) its `deepCheck` placed `return false` only inside the innermost loop instead of `if (innerLoop()) return false;` at the outer `while`/`for` TLAS level (`BSYNC B5; @!P0 BREAK B6; @!P0 BREAK B7; @!P0 BRA BSYNC_B8`).
-4. **`cuda-gdb` note (CUDA 12.6 + Slurm)**: `set cuda memcheck on` was removed in CUDA 12.6, and the compute nodes disallow `ptrace` for non-root users (`ptrace: Operation not permitted`), so live diagnosis was performed via CUDA VMM address placement (`cuMemAddressReserve`) and SASS-verified ablations instead.
+Early bottom-up attempts (`repro.cu` v1–v5) passed because they lacked the true 3-group warp divergence pattern and exact bounce-2 occlusion mask. Switching to **top-down delta debugging** (Steps 10–14) shrank the failing kernel from `10,640` → `3,344` → `880` → **`360` SASS instructions**, yielding a **100% self-contained single-file reproducer** (`repro_ptxas_ur_bug/repro_h100_bsync_bug.cu`, zero external includes, **1 warp = 32 threads total**):
+
+```bash
+# 1. Native uninstrumented crash (no compute-sanitizer!)
+nvcc -O3 -arch=sm_90 -std=c++17 repro_ptxas_ur_bug/repro_h100_bsync_bug.cu -o repro -lcuda
+./repro 4             # PASS  (epilogue overwrites UR8 with lo32=4)
+./repro 0x10000000    # CRASH (CUDA error: an illegal memory access was encountered)
+
+# 2. compute-sanitizer deterministic OOB read at lights[4]
+compute-sanitizer --tool memcheck ./repro 256   # FAIL (Invalid __global__ read of size 4 bytes)
+
+# 3. 1-level break fix (all 32 lanes converge at outer BSYNC)
+nvcc -O3 -DUSE_FIX=1 -arch=sm_90 -std=c++17 repro_ptxas_ur_bug/repro_h100_bsync_bug.cu -o repro_fix -lcuda
+./repro_fix 0x10000000                          # PASS
+compute-sanitizer --tool memcheck ./repro_fix 256  # PASS (0 errors)
+
+# 4. Direct clock64() convergence proof (even at -Xptxas -O0!)
+nvcc -O3 -Xptxas -O0 -DPRINT_CLOCKS=1 -arch=sm_90 -std=c++17 repro_ptxas_ur_bug/repro_h100_bsync_bug.cu -o repro_clk_O0 -lcuda
+./repro_clk_O0 4      # Shows EXIT lanes escaping BSYNC B0 at cycle 85,934 before b3 at 87,646!
+```
+
+*`cuda-gdb` note (CUDA 12.6 + Slurm)*: `set cuda memcheck on` was removed in CUDA 12.6, and the compute nodes disallow `ptrace` for non-root users (`ptrace: Operation not permitted`), so live diagnosis was performed via CUDA VMM address placement (`cuMemAddressReserve`), SASS verification, and native `clock64()` per-lane cycle logging.
 
 ---
 
-## 6. Conclusion & Current Next Steps
+## 6. Conclusion & Caveats
 
-### Conclusion
-- **For the project**: The root cause is **100% proven outside user C++/CUDA code**. The exact failure mechanism is now established to the single bit (§8.2–§8.3): on NVIDIA H100 (`sm_90`, CUDA `12.6.85`, driver `550.127.08`), during bounce 2–3 in warp `z=1` of block `(43, 97, 5)`, **the other threads of the warp escape past the outer `BSYNC` (`B9`/`B10`/`B11`/`B0`) and execute the epilogue `ULDC` instructions — overwriting the warp-uniform register (`UR8`/`UR5`) holding `scene.lightCount = 4` with an epilogue value (`d_xyzTable` in `ptxO1`, `d_counts` in `efba1c8`, `blockDim.x = 8` in `--use_fast_math`) — while 10 lanes of the same warp are still inside the bounce loop**.
-- **Why crashes were intermittent (and why single-run `no_normal` / `no_norm_isl` appeared to pass)**: `ISETP.GE.AND` is a **signed** 32-bit comparison. Whenever Linux ASLR places `d_xyzTable`/`d_counts` with bit 31 = `1` (`lo32 < 0`, ~50% of runs), `1 >= UR8` exits the light loop silently after 1 iteration with `0` `compute-sanitizer` errors (producing a silently degraded image instead of an OOB fault!). Whenever bit 31 = `0` (`lo32 > 4`, ~50% of runs) — or always in `--use_fast_math`, where the epilogue loads `blockDim.x = 8` — `i` reaches `4` and faults deterministically at `d_lights + 0x64` (`+0x60` in `ptxO1`).
-- **The fix in commit `670461a`** (`pinnedLightCount` via per-lane volatile load) prevents `ptxas` from storing `lightCount` in a `UR` and passes cleanly at full `-O3` with zero slowdown.
-
-### Next Steps (For Minimal Standalone Reproducer & NVIDIA Bug Report)
-1. **Diff `no_tlas_ret` (PASS) vs `vis_nolights` (FAIL) SASS** — they differ by a single C++ statement (`return false;` vs `occluded = true;` in `visibilityTest`), have identical physics/rays/bounces, and both overwrite `UR5 = 8` in the epilogue. Also verify whether `no_tlas_ret` fixes unmodified `efba1c8` (`-O3`, `lo32 = 0x08`).
-2. **Update `repro_minimal.cu` (v3)** to replicate the exact `visibilityTest` TLAS early-return pattern (`while { if { for { if (inner()) return false; } } }`) with `UR` overwritten by `blockDim.x = 8` (zero ASLR dependence).
-3. **Test on a newer CUDA Toolkit (12.8+) / driver (560+)** once a standalone reproducer triggers, to confirm whether this is a CUDA 12.6 `ptxas` codegen bug or an H100 (`sm_90`) hardware/driver issue.
+- **Observed Behavior (Suspected Convergence-Barrier Issue on `sm_90`, Attribution Unknown)**:
+  - On NVIDIA H100 (`sm_90`, driver `550.127.08`), across **all three `sm_90`-capable CUDA toolkits available on the cluster (`12.2.91`, `12.4.99`, and `12.6.85`)** and across **`-Xptxas -O0`, `-O1`, and `-O3`**, SASS that passes exhaustive static `BSSY`/`BSYNC`/`BREAK` checks lets a 5-lane subset of early-exiting threads pass the outer `BSYNC B0` early (`__activemask() == 0x00c18001` right after `BSYNC B0`, after entering `BSSY B0` with `__activemask() == 0xffffffff` for all 32 lanes) and execute the epilogue `ULDC` instructions — overwriting the warp-uniform register (`UR8`/`UR5`) caching `scene.lightCount = 4` while 27 lanes of the same warp are still inside the loop.
+  - The cleanest, uninstrumented evidence is the **exact 4-byte VMM flip** (`d_xyzTable = ...0004` PASS vs `...0008` FAIL with identical SASS) and the **native uninstrumented crash** of standalone 1-warp `repro_ptxas_ur_bug/repro_h100_bsync_bug.cu` (`off=4` PASS vs `off=0x10000000` `cudaErrorIllegalAddress`).
+  - **Tested environment & limitation**: Tested with CUDA `12.2.91`, `12.4.99`, and `12.6.85` `ptxas` on H100 80GB HBM3 with driver `550.127.08` (no newer CUDA toolkit or driver is available on the cluster; `cuda/11.6` predates `sm_90`). Whether the root cause lies in `sm_90` hardware/ITS convergence tracking or an undocumented `ptxas`/`BSSY`/`BSYNC` codegen rule cannot be definitively separated from outside NVIDIA; `__syncwarp() → NOP` only confirms `ptxas` trusts `BSYNC` to have converged the warp.
+- **Workaround Assessment & Recommended Mitigations**:
+  1. **Assessment of `670461a` (`pinnedLightCount`)**: Step 20's live-`UR` audit of `670461a` confirmed that `UR6` (`c[0x0][0x208]`) is the **only** `UR` live across `tracePath` and is never overwritten in the epilogue, and the 4-pattern VMM determinism test produced bit-identical RGB `.txt` images across all 4 low-32-bit address patterns (`sha256 = ae3f1cc8...`; `.xyz` differs by FP64 `atomicAdd` scheduling non-associativity). Still, `pinnedLightCount` only protects `lightCount` — future compiler/code changes could hoist another variable into a `UR` across `tracePath`.
+  2. **Fix the trigger itself**: Replace multi-level early `return` out of nested BVH `while`/`for` loops with 1-level `occluded = true; break;` + `if (occluded) break;` (`tlas_1level` / `USE_FIX=1`), which reconverges the inner `for` loop before breaking the outer `while` barrier and restores `__activemask() == 0xffffffff` for all 32 lanes at `BSYNC B0`.
+  3. **NVIDIA bug report package**: Report as a **suspected convergence-barrier (`BSYNC`) issue on `sm_90`**; attach `repro_ptxas_ur_bug/repro_h100_bsync_bug.cu`, the audited SASS (`m0_ptxO1` and `-O0`), the VMM pass/fail table, the dynamic `__activemask()` output, and the native crash command (`./repro 4` vs `./repro 0x10000000`).
 
 ---
 
@@ -205,7 +220,7 @@ Raw outputs (per-config `sanitizer.log`, `plain*.log`, `gpu_render_sass.txt`, jo
 
 ---
 
-## 8. Deep Root-Cause Isolation Campaign (Steps 1–6, 2026-12-01)
+## 8. Deep Root-Cause Isolation Campaign (Steps 1–20, 2026-12-01 – 2026-12-03)
 
 All experiments below ran on NCHC nano5 `dev` partition (NVIDIA H100 80GB HBM3, driver `550.127.08`, CUDA `12.6.85` `nvcc`/`ptxas`), with full scripts and logs stored in `repro_ptxas_ur_bug/`.
 
@@ -274,8 +289,77 @@ Starting from `fm_no_bmov` (`0` `BMOV`s, `UR5` overwritten with `blockDim.x = 8`
   ```
   completely eliminates the fault!
 - **Step 7 (`step7_out.txt`) confirmed 3/3 across every compiler mode**: Applying that exact same 1-line `no_tlas_ret` change to unmodified `efba1c8` (`-O3`, `efba_ntr`) and `ptxO1` (`-Xptxas -O1`, `ptxO1_ntr`) — with `d_xyzTable` forced to `0x700000000008` (`lo32 = 8 > 4`) via CUDA VMM and `UR8` still overwritten in the epilogue — **eliminated the fault in both (`0 errors`)**!
-- **Step 8 (`step8_out.txt`) narrowed it even further — `tlas_1level` PASSES (`0 errors`)**:
-  - The full barrier diff between `vis_nolights_sass.txt` (FAIL, 265 barrier/EXIT ops) and `no_tlas_ret_sass.txt` (PASS, 263 ops) is **100% confined to `visibilityTest` (`11580..132e0`)** — zero differences anywhere else in the 6,200-instruction kernel (including the outer `BSSY`/`BSYNC` and epilogue `ULDC UR5`).
-  - Replacing `return false;` with `occluded = true; break;` inside the TLAS `for` loop followed by `if (occluded) break;` outside the `if (node.primCount > 0)` block (`tlas_1level`) — keeping **11 barriers** (`B0..B10`), `UR5 = 8` in the epilogue, and identical early-exit physics — **also PASSED (`0 errors`)**!
-  - Local CPU tracing of `visibilityTest` on bounce 2 for the 10 faulting lanes of warp `z=1` revealed why: at TLAS iteration 2, 7 lanes park at `BSYNC B_while` (`miss`/`push`), while 3 lanes enter `BSSY B_if` (`leaf(2)`): 2 lanes take `BREAK B_if; BREAK B_while; BRA BSYNC_vis` on `i = 0`, and the 3rd lane takes `BREAK B_if; BREAK B_while; BRA BSYNC_vis` on `i = 1` — **emptying `B_if` to `0` participants with zero lanes reaching `BSYNC B_if` while 7 lanes wait at `BSYNC B_while`** (whereas `tlas_1level` syncs `BSYNC B_if` before exiting `while`).
-- **Next step**: Run Step 9 (`isolate_step9.sh`) with `repro_minimal.cu` v5 embedding that exact 9-node TLAS divergence trace, plus the `vis_nolights` vs `tlas_1level` barrier diff.
+- **Step 8 (`step8_out.txt`) & Step 9 (`step9_out.txt`) — `tlas_1level` PASSES (`0 errors`)**:
+  - The full barrier diff between `vis_nolights_sass.txt` (FAIL, 265 barrier/EXIT ops) and `tlas_1level_sass.txt` (PASS, 262 ops) is **100% confined to 5 lines inside `visibilityTest` (`11580..132e0`)**: `vis_nolights` breaks directly out of the inner `for` loop (`BREAK B5; BREAK B3; BRA BSYNC_B4`), whereas `tlas_1level` reconverges `BSYNC B5` first and then executes a single `BREAK B4`.
+
+### 8.5 Steps 10–14: Top-Down Delta Debugging (`10,640` → `360` insns, Standalone Reproducer!) (`step10_out.txt` – `step14_out.txt`)
+Switching to top-down delta debugging from `vis_nolights` (`6,208` insns, `0` `BMOV`) eliminated virtually the entire path tracer step by step while preserving 100% deterministic reproduction:
+- **Step 10 (`step10_out.txt`)**: Stubbing `collideLightFirst` (`d1`), removing `sampleSSS` (`d2`), stubbing `evalLightIntensity`/`evalBSDF`/`evalPBSDF` in `sampleNEE` (`d3`), removing Russian Roulette (`d4`), stubbing `devBlackbody` (`d6`), and combining all four (`d5_all_stripped`: **`3,344` insns, `0` `BMOV`, `0` `CALL`**) — **all 6 still FAILED** on the exact same 10 threads!
+- **Step 11 (`step11_out.txt`)**: Built on `d5_all_stripped`:
+  - `s11_single_warp` (**only 1 single 32-thread warp** executes `tracePath`) → **FAIL**.
+  - `s11_maxd4` (**only 4 bounces**, `i < 4`) → **FAIL**.
+  - `s11_uncond_push` / `s11_uncond_blas_push` (removing `else if (sp + 2 <= 32)` barrier on internal-node push, ruling out `B5` barrier reuse across `if/else`) → **FAIL**.
+  - `s11_strip_combo` (single warp + 4 bounces + linear `intersectSceneObjects`) → **FAIL** (`3,112` insns).
+- **Step 12 (`step12_out.txt`)**: Replaced **both** `intersectSceneObjects` and `sampleBSDF` with bit-exact bounce `0..3` lookup tables (`s12_tables.cuh`) for block `(43,97,5)` warp `z=1`:
+  - **`s12_no_obj_no_bsdf` (`880` insns, `0` `BMOV`, `0` `CALL`, `B0..B9`)** → **FAIL** (both `--use_fast_math` and plain `-O3`!).
+  - **`s12_ret_to_break`** (`return 0.0` → `break`) → **FAIL**.
+  - **`s12_no_delta_lanes` → PASS** and **`s12_no_early_exits` → PASS** (both with epilogue still overwriting `lightCount` `UR`!): proved **all 3 lane groups** in the warp are simultaneously required on bounce 2 (5 `EXIT` lanes parked at `BSYNC B0`, 17 `DELTA` lanes parked at `BSYNC B1`, and 10 `NEE` lanes inside `visibilityTest`).
+- **Step 13 (`step13_out.txt`)**:
+  - `s13_no_blas_break` (`864` insns, only **2 `BREAK`s** in the entire kernel) and `s13_ptxO1` (`880` insns, **`B0..B7`**, only **1 TLAS `BREAK`**) both **FAILED**; `s13_no_tlas_ret`, `s13_tlas_1level`, `s13_ptxO0` all **PASSED**.
+  - Caught a bug in our old local `trace_vis.cpp` occlusion mask; re-tracing against `s12_tables.cuh` yielded the true bounce-2 occlusion mask (`kOccMaskB2 = {0, 0, 0x400, 0x20088, 0x1000000, 0x2040000, 0x4000002, 0}`).
+- **Step 14 (`step14_out.txt`) — First 100% Standalone Reproducer (`repro_v6.cu`, zero repo dependencies!)**:
+  - Using the true `kOccMaskB2` and exact 9-node TLAS, **every unfixed mode (`m0_fm`, `m0_O3`, `m0_ptxO1`, `m1_delay_fm`, `m2_loop_fm`, `m3_bvh_fm`, `m3_bvh_O3`, `m3_bvh_ptxO1`) FAILED**, while `m3_bvh_ptxO0` and `m3_bvh_fix` (`USE_FIX=1`) **PASSED (`0 errors`)**.
+  - **`m0_ptxO1`** reproduces the entire failure in **only 360 SASS instructions total**, **`B0..B4` (5 barriers)**, **`0` `BMOV`**, **`0` `CALL`**, **1 `BREAK` (`00ec0: @P2 BREAK B3`)**, and **1 warp (32 threads)**.
+
+### 8.6 Steps 15–19: Direct `clock64()` Proof of Hopper `sm_90` Hardware `BSYNC` Escape (`step15_out.txt` – `step19_out.txt`)
+- **Step 15 (`step15_out.txt`)**: Complete instruction-by-instruction audit of all 360 instructions of `m0_ptxO1` confirmed **zero static SASS defects**: all 32 lanes enter `00260: BSSY B0, 0x1080` in lockstep, zero `BREAK B0`/`BMOV` exist, all loop exits target `01070: BSYNC B0`, and `UR8` is written only at `002b0` (`lightCount = 4`) and `010e0` (`d_xyzTable`, strictly after `01070: BSYNC B0`). Even adding `__syncwarp();` right after `tracePath()` still failed because `ptxas` replaced `bar.warp.sync 0xffffffff` immediately after `BSYNC B0` with a **`NOP`** (`01090: NOP`).
+- **Step 16 (`step16_out.txt`)**:
+  - Confirmed **1-warp CTA (`dim3(8,4,1)` = 32 threads total in entire GPU grid)** still reproduces the bug (`m0_1warp` FAIL; `m0_xyz4` PASS vs `m0_xyz8` FAIL; `m0_fix` PASS; `m0_ptxO0` PASS). Even `__syncthreads()` (`BAR.SYNC.DEFER_BLOCKING 0x0`) did not stop it in a 1-warp CTA because CTA barriers count warps rather than individual lanes within a warp.
+  - Direct **`clock64()`** logging (`m0_ts`, running natively at `off=4` on the exact same binary that OOB-faults at `off=256`) captured the escape directly: the **5 `EXIT` lanes crossed `BSYNC B0` at cycle `16,007`**, **1,154 cycles before** the remaining 27 lanes even entered bounce 3 (`cycle 17,161`), and then destroyed `B0` in the epilogue (`BSSY/BSYNC B0`), causing every later group to walk straight through `BSYNC B0` unconverged (`18,310`, `18,995`, `19,662`, `24,086`).
+- **Step 17 (`step17_out.txt`) — Exact Iteration Ablation (Zero SASS Change)**:
+  - Knocking out occlusion 1 bit at a time in `kOccMask` (identical compiled code):
+    - `full` → **FAIL**, `no_iter8` → **FAIL** (iter 8 is not needed!)
+    - `no_iter6`, `no_iter3`, `no_iter2` → all **PASS**!
+  - All three of `iter 2` (`i=0, i=1` breaks), `iter 3` (`i=1` break), and `iter 6` (`i=0, i=1` breaks) — **5 distinct `BREAK B3` arrivals at `BSYNC B2`** — are simultaneously required. With `USE_FIX=1`, `BSSY/BSYNC B4` reconverges the `for` loop first, merging `i=0` and `i=1` breaks per iteration, and all 32 lanes converge together at `afterTP = 21,947`.
+- **Step 18 (`step18_out.txt`) — Exact 74-Cycle Window & Native Uninstrumented Crash**:
+  - **Native uninstrumented crash (NO `compute-sanitizer`)** confirmed on 1-warp `repro_h100_bsync_bug.cu`:
+    - `nat_O1 off=4` → `OK`; `nat_O1 off=0x10000000` → **`CUDA error: an illegal memory access was encountered`**; `nat_O3 off=0x10000000` → **`CUDA error: an illegal memory access was encountered`**; `nat_fix off=0x10000000` → `OK`.
+  - Exact native `clock64()` event ordering (`off=4`):
+    ```text
+    [full]     after_B2=15120 -> afterTP(EXIT0)=15194 (+74 cyc!) -> after_B1=16010 (+816 cyc) -> b3=16067
+    [no_iter8] after_B2=15278 -> afterTP(EXIT0)=15352 (+74 cyc!) -> after_B1=16171 (+819 cyc) -> b3=16228
+    [no_iter6] after_B2=15073 -> after_B1=15159 (+86 cyc)        -> b3=15216                  -> afterTP(ALL 32)=20249
+    [no_iter3] after_B2=15337 -> after_B1=15423 (+86 cyc)        -> b3=15480                  -> afterTP(ALL 32)=20507
+    [no_iter2] after_B2=15095 -> after_B1=15181 (+86 cyc)        -> b3=15238                  -> afterTP(ALL 32)=20212
+    [fix]      after_B2=15641 -> after_B1=15760 (+119 cyc)       -> b3=15856                  -> afterTP(ALL 32)=21117
+    ```
+  - This pins the premature `BSYNC B0` release to the **exact 74-cycle window** where the 10 NEE lanes arrive at `00f90: BSYNC B1`: instead of waking `B1`, the H100 hardware wakes the 5 `EXIT` lanes waiting at `01070: BSYNC B0`, runs them through the entire epilogue (`~816` cycles) to `EXIT`, and only then resumes `BSYNC B1` for the 27 remaining lanes.
+- **Step 19 (`step19_out.txt`) — Final Single-File Verification & `-Xptxas -O0` Proof**:
+  - Single-file `repro_ptxas_ur_bug/repro_h100_bsync_bug.cu` passed all native & `compute-sanitizer` checks (`-O3`, `--use_fast_math`, `-Xptxas -O1` crash natively at `off=0x10000000` and fail memcheck at `off=256`; `-DUSE_FIX=1` and `-Xptxas -O0` pass memcheck).
+  - **Decisive `-Xptxas -O0` `clock64()` result**:
+    ```text
+    [clk_O3]  b2=9585  after_B2=17990 after_B1=18237 b3=18303 afterTP(EXIT0=18063, NEE2=19553, DELTA4=27494)
+    [clk_O1]  b2=8862  after_B2=16638 after_B1=16896 b3=16962 afterTP(EXIT0=16711, NEE2=18219, DELTA4=25561)
+    [clk_O0]  b2=41022 after_B2=85648 after_B1=87222 b3=87646 afterTP(EXIT0=85934, NEE2=97264, DELTA4=146767)
+    [clk_fix] b2=9667  after_B2=17718 after_B1=17843 b3=17932 afterTP(EXIT0=24209, NEE2=24209, DELTA4=24209)
+    ```
+    The instrumented `-Xptxas -O0` build also showed the 5 `EXIT` lanes logging their post-loop timestamp (`85,934`) before bounce 3 (`87,646`); Step 20 audited `-O0` SASS line by line and confirmed the same behavior dynamically via `__activemask()`.
+
+### 8.7 Step 20: `-Xptxas -O0` SASS Audit, Dynamic `__activemask()`, Multi-CUDA Matrix, and `670461a` Determinism (`step20_out.txt`)
+1. **Exhaustive `-Xptxas -O0` SASS audit** (`clk_O0` [1,824 insns] and uninstrumented `O0` [1,744 insns]):
+   - `clk_O0`: outer `008b0: BSSY B0, 0x4440` → `04430: BSYNC B0`; **0** `BREAK B0`, **0** `BMOV B0`, **0** paths escaping `B0` without `BSYNC B0`, **0** nested same-barrier `BSSY Bk`; post-loop `CS2R R2, SR_CLOCKLO` sits at `04440` (immediately **after** `04430: BSYNC B0`). Uninstrumented `O0` (`00940..041a0`) has the exact same `0` escaping paths and `0` nested same-barrier `BSSY`.
+2. **Dynamic `__activemask()` verification** (`.tmp_s20_activemask.cu`; SASS verified `VOTE.ANY` before `BSSY B0`, inside `b0` after `BSSY B0`, and right after `BSYNC B0`; `am_O1`/`am_O3` confirmed still failing memcheck at `off=256`):
+   - **All 4 builds (`-O1`, `-O3`, `-O0`, `USE_FIX=1`)** recorded **`0xffffffff`** for all 32 lanes both before `BSSY B0` and at iteration `b0` inside `BSSY B0` — dynamically proving all 32 lanes entered `BSSY B0` in lockstep.
+   - Immediately after `BSYNC B0`:
+     - **`-O1`, `-O3`, AND `-O0`**: `EXIT` lanes `{0,15,16,22,23}` saw **`0x00c18001`** (only those 5 lanes!), followed by separate unconverged groups `0x02000004` (`{2,25}`), `0x0400000a` (`{1,3,26}`), `{7}`, and `0xf93e7f70` (21 remaining lanes).
+     - **`-DUSE_FIX=1`**: **all 32 lanes saw `0xffffffff`**.
+3. **Cluster CUDA toolkit matrix** (`module avail cuda`: `cuda/11.6`, `cuda/12.2`, `cuda/12.4`, `cuda/12.6` on H100 80GB HBM3, driver `550.127.08`; no CUDA 12.8+ installed):
+   - `cuda/11.6` (`V11.6.55`): predates Hopper (`sm_90` unsupported).
+   - `cuda/12.2` (`V12.2.91`): `O3 off=0x10000000` → **native `illegal memory access`**; `fix` → **PASS**; `clk` → `after_B2=17186, afterTP(EXIT0)=17260, after_B1=17434, b3=17500`.
+   - `cuda/12.4` (`V12.4.99`): `O3 off=0x10000000` → **native `illegal memory access`**; `fix` → **PASS**; `clk` → `after_B2=17816, afterTP(EXIT0)=17889, after_B1=18063, b3=18129`.
+   - `cuda/12.6` (`V12.6.85`): `O3 off=0x10000000` → **native `illegal memory access`**; `fix` → **PASS**; `clk` → `after_B2=17788, afterTP(EXIT0)=17861, after_B1=18035, b3=18101`.
+4. **Real-renderer (`670461a`) live-`UR` audit & VMM determinism check** (`--bench --spp 64 --seed 42`):
+   - SASS audit of `670461a`'s `renderSamplesKernel` (`10,656` insns, outer `B9` at `00e40..27df0`): the **only** `UR` written before `tracePath`, not rewritten in `tracePath`, and read inside `tracePath` is **`UR6`** (`00120: ULDC.64 UR6, c[0x0][0x208]`), which is **not** overwritten in the epilogue.
+   - Across all 4 VMM address patterns (`small_pos = 0x700000000008`, `large_pos = 0x700070000100`, `small_neg = 0x700080000008`, `large_neg = 0x7000f0000100` for `d_xyzTable`, `d_accumX/Y/Z`, and `d_counts`):
+     - All 4 RGB `.txt` outputs were **100% byte-for-byte identical** (`sha256 = ae3f1cc86770d493fc0f0b6a70b0a2e805019dc72d09ed28a92b5f56b570a3f1`).
+     - Raw FP64 `.xyz` outputs had distinct hashes due to normal non-associativity of concurrent FP64 `atomicAdd` across warps; `compute-sanitizer --tool memcheck` at `large_pos` reported `0 errors`.

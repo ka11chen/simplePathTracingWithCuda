@@ -1,0 +1,229 @@
+=== PART 1: Exact SASS diff: m0_argv (FAIL, 360 insns) vs m0_fix (PASS, 368 insns) ===
+--- m0_argv (FAIL) [0x0c80..0x1140] ---
+  00c80: LDG.E R25, desc[UR6][R4.64+0x24] ;
+  00c90: PLOP3.LUT P0, PT, P0, P2, PT, 0xa2, 0x0 ;
+  00ca0: BSSY B3, 0xf20 ;
+  00cb0: IMAD.MOV.U32 R26, RZ, RZ, R2 ;
+  00cc0: IADD3 R2, R2, -0x1, RZ ;
+  00cd0: @P0 BRA 0xf10 ;
+  00ce0: ISETP.GT.AND P0, PT, R25, RZ, PT ;
+  00cf0: @P0 BRA 0xdb0 ;
+  00d00: ISETP.GT.AND P0, PT, R26.reuse, 0x1f, PT ;
+  00d10: BSSY B4, 0xda0 ;
+  00d20: VIADD R2, R26, 0xffffffff ;
+  00d30: @P0 BRA 0xd90 ;
+  00d40: LDG.E R28, desc[UR6][R4.64+0x18] ;
+  00d50: LDG.E R30, desc[UR6][R4.64+0x1c] ;
+  00d60: VIADD R2, R26, 0x1 ;
+  00d70: STL [R3+-0x4], R28 ;
+  00d80: STL [R3], R30 ;
+  00d90: BSYNC B4 ;
+  00da0: BRA 0xf10 ;
+  00db0: LDG.E R27, desc[UR6][R4.64+0x20] ;
+  00dc0: IMAD.MOV.U32 R3, RZ, RZ, 0x1 ;
+  00dd0: IMAD.MOV.U32 R30, RZ, RZ, RZ ;
+  00de0: SHF.L.U32 R28, R3, R16, RZ ;
+  00df0: LDC.64 R2, c[0x0][0x218] ;
+  00e00: IADD3 R5, R27, R30, RZ ;
+  00e10: ULDC.64 UR4, c[0x4][0x10] ;
+  00e20: IMAD.WIDE R2, R5, 0x4, R2 ;
+  00e30: LDG.E R2, desc[UR6][R2.64] ;
+  00e40: IMAD.SHL.U32 R4, R2, 0x4, RZ ;
+  00e50: LOP3.LUT R4, R4, 0x1c, RZ, 0xc0, !PT ;
+  00e60: IADD3 R4, P0, R4, UR4, RZ ;
+  00e70: IMAD.X R5, RZ, RZ, UR5, P0 ;
+  00e80: LDG.E.CONSTANT R5, desc[UR6][R4.64] ;
+  00e90: PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x0 ;
+  00ea0: VIADD R30, R30, 0x1 ;
+  00eb0: LOP3.LUT P2, RZ, R5, R28, RZ, 0xc0, !PT ;
+  00ec0: @P2 BREAK B3 ;
+  00ed0: @P2 BRA 0xf50 ;
+  00ee0: ISETP.GE.AND P0, PT, R30, R25, PT ;
+  00ef0: IADD3 R2, R26, -0x1, RZ ;
+  00f00: @!P0 BRA 0xdf0 ;
+  00f10: BSYNC B3 ;
+  00f20: ISETP.GT.AND P2, PT, R2, RZ, PT ;
+  00f30: PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x0 ;
+  00f40: @P2 BRA 0xa40 ;
+  00f50: BSYNC B2 ;
+  00f60: @!P0 FFMA.FTZ R18, R18, R18, 1 ;
+  00f70: @!P0 MUFU.RCP R18, R18 ;
+  00f80: @!P0 FFMA.FTZ R9, R18, R8, R9 ;
+  00f90: BSYNC B1 ;
+  00fa0: ULDC UR4, c[0x0][0x260] ;
+  00fb0: VIADD R7, R7, 0x1 ;
+  00fc0: UISETP.LT.AND UP0, UPT, UR4, 0x4, UPT ;
+  00fd0: FMUL.FTZ R8, R19, R8 ;
+  00fe0: IMAD.MOV.U32 R0, RZ, RZ, R9 ;
+  00ff0: USEL UR4, UR4, 0x4, UP0 ;
+  01000: ISETP.GE.AND P0, PT, R7, UR4, PT ;
+  01010: @!P0 BRA 0x2f0 ;
+  01020: BRA 0x1070 ;
+  01030: LOP3.LUT P0, RZ, R4, 0xff, RZ, 0xc0, !PT ;
+  01040: FSEL R3, RZ, 0.10000000149011611938, !P0 ;
+  01050: FADD.FTZ R0, R3, R8 ;
+  01060: FADD.FTZ R0, R9, R0 ;
+  01070: BSYNC B0 ;
+  01080: FSETP.GEU.FTZ.AND P0, PT, |R0|, +INF , PT ;
+  01090: HFMA2.MMA R5, -RZ, RZ, 0, 0 ;
+  010a0: IMAD.MOV.U32 R7, RZ, RZ, RZ ;
+  010b0: IMAD.MOV.U32 R3, RZ, RZ, RZ ;
+  010c0: @P0 EXIT ;
+  010d0: ULDC UR4, c[0x0][0x250] ;
+  010e0: ULDC.64 UR8, c[0x0][0x248] ;
+  010f0: UISETP.GE.AND UP0, UPT, UR4, 0x1, UPT ;
+  01100: FSETP.GEU.FTZ.AND P1, PT, R15.reuse, 390, PT ;
+  01110: UISETP.EQ.U32.AND UP1, UPT, UR8, URZ, UPT ;
+  01120: FSETP.GT.FTZ.AND P0, PT, R15, 835, PT ;
+  01130: BSSY B0, 0x1380 ;
+  01140: UISETP.EQ.OR.EX UP0, UPT, UR9, URZ, !UP0, UP1 ;
+--- m0_fix (PASS) [0x0c80..0x1140] ---
+  00c80: FSETP.GE.FTZ.AND P1, PT, R28, R7, PT ;
+  00c90: FADD.FTZ R7, R21, -9.9999997473787516356e-05 ;
+  00ca0: FSETP.GEU.FTZ.AND P0, PT, R30, R7, PT ;
+  00cb0: PLOP3.LUT P0, PT, P0, P1, PT, 0xa2, 0x0 ;
+  00cc0: BSSY B3, 0xf50 ;
+  00cd0: VIADD R30, R2, 0xffffffff ;
+  00ce0: @P0 BRA 0xf40 ;
+  00cf0: ISETP.GT.AND P0, PT, R27, RZ, PT ;
+  00d00: BSSY B4, 0xf10 ;
+  00d10: @P0 BRA 0xdc0 ;
+  00d20: ISETP.GT.AND P0, PT, R2.reuse, 0x1f, PT ;
+  00d30: PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x0 ;
+  00d40: IADD3 R30, R2, -0x1, RZ ;
+  00d50: @P0 BRA 0xf00 ;
+  00d60: LDG.E R7, desc[UR6][R4.64+0x18] ;
+  00d70: LDG.E R27, desc[UR6][R4.64+0x1c] ;
+  00d80: VIADD R30, R2, 0x1 ;
+  00d90: STL [R6+-0x4], R7 ;
+  00da0: STL [R6], R27 ;
+  00db0: BRA 0xf00 ;
+  00dc0: LDG.E R29, desc[UR6][R4.64+0x20] ;
+  00dd0: IMAD.MOV.U32 R28, RZ, RZ, RZ ;
+  00de0: LDC.64 R4, c[0x0][0x218] ;
+  00df0: IMAD.IADD R7, R29, 0x1, R28 ;
+  00e00: ULDC.64 UR4, c[0x4][0x10] ;
+  00e10: IMAD.WIDE R4, R7, 0x4, R4 ;
+  00e20: LDG.E R4, desc[UR6][R4.64] ;
+  00e30: IMAD.SHL.U32 R6, R4, 0x4, RZ ;
+  00e40: LOP3.LUT R6, R6, 0x1c, RZ, 0xc0, !PT ;
+  00e50: IADD3 R6, P0, R6, UR4, RZ ;
+  00e60: IADD3.X R7, RZ, UR5, RZ, P0, !PT ;
+  00e70: LDG.E.CONSTANT R6, desc[UR6][R6.64] ;
+  00e80: VIADD R30, R2, 0xffffffff ;
+  00e90: PLOP3.LUT P1, PT, PT, PT, PT, 0x8, 0x0 ;
+  00ea0: VIADD R28, R28, 0x1 ;
+  00eb0: LOP3.LUT P0, RZ, R6, R15, RZ, 0xc0, !PT ;
+  00ec0: @P0 BRA 0xf00 ;
+  00ed0: ISETP.GE.AND P0, PT, R28, R27, PT ;
+  00ee0: PLOP3.LUT P1, PT, PT, PT, PT, 0x80, 0x0 ;
+  00ef0: @!P0 BRA 0xde0 ;
+  00f00: BSYNC B4 ;
+  00f10: @!P1 BREAK B3 ;
+  00f20: PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x0 ;
+  00f30: @!P1 BRA 0xf90 ;
+  00f40: BSYNC B3 ;
+  00f50: ISETP.GT.AND P1, PT, R30, RZ, PT ;
+  00f60: IMAD.MOV.U32 R2, RZ, RZ, R30 ;
+  00f70: PLOP3.LUT P0, PT, PT, PT, PT, 0x8, 0x0 ;
+  00f80: @P1 BRA 0xa60 ;
+  00f90: BSYNC B2 ;
+  00fa0: @!P0 FFMA.FTZ R21, R21, R21, 1 ;
+  00fb0: @!P0 MUFU.RCP R0, R21 ;
+  00fc0: @!P0 FFMA.FTZ R11, R0, R10, R11 ;
+  00fd0: BSYNC B1 ;
+  00fe0: ULDC UR4, c[0x0][0x260] ;
+  00ff0: VIADD R9, R9, 0x1 ;
+  01000: UISETP.LT.AND UP0, UPT, UR4, 0x4, UPT ;
+  01010: FMUL.FTZ R10, R23, R10 ;
+  01020: MOV R0, R11 ;
+  01030: USEL UR4, UR4, 0x4, UP0 ;
+  01040: ISETP.GE.AND P0, PT, R9, UR4, PT ;
+  01050: @!P0 BRA 0x310 ;
+  01060: BRA 0x10b0 ;
+  01070: LOP3.LUT P0, RZ, R4, 0xff, RZ, 0xc0, !PT ;
+  01080: FSEL R3, RZ, 0.10000000149011611938, !P0 ;
+  01090: FADD.FTZ R0, R3, R10 ;
+  010a0: FADD.FTZ R0, R11, R0 ;
+  010b0: BSYNC B0 ;
+  010c0: FSETP.GEU.FTZ.AND P0, PT, |R0|, +INF , PT ;
+  010d0: IMAD.MOV.U32 R7, RZ, RZ, RZ ;
+  010e0: IMAD.MOV.U32 R5, RZ, RZ, RZ ;
+  010f0: IMAD.MOV.U32 R3, RZ, RZ, RZ ;
+  01100: @P0 EXIT ;
+  01110: ULDC UR4, c[0x0][0x250] ;
+  01120: ULDC.64 UR8, c[0x0][0x248] ;
+  01130: UISETP.GE.AND UP0, UPT, UR4, 0x1, UPT ;
+  01140: FSETP.GEU.FTZ.AND P1, PT, R18.reuse, 390, PT ;
+
+=== Generating Step 17 variants ===
+Generated Step 17 variants cleanly.
+
+=== PART 2: Build Step 17 variants (-Xptxas -O1 --use_fast_math, ANYHIT_MODE=0) ===
+
+=== PART 3: Running Step 17 GPU tests in ONE single srun allocation ===
+srun: job 514585 queued and waiting for resources
+srun: job 514585 has been allocated resources
+--- ts_bug (off=256, verify OOB under memcheck) ---
+========= Invalid __global__ read of size 4 bytes
+=========     by thread (1,0,0) in block (0,0,0)
+=========     Address 0x1482e1e00864 is out of bounds
+========= Invalid __global__ read of size 4 bytes
+=========     by thread (2,0,0) in block (0,0,0)
+=========     Address 0x1482e1e00864 is out of bounds
+========= Invalid __global__ read of size 4 bytes
+=========     by thread (3,0,0) in block (0,0,0)
+--- ts_bug (off=4, FULL per-iteration clock64 timeline!) ---
+OK USE_FIX=0 xyzOff=4
+lane | role  |    b2 |   b3 | afterTP | it0   it1   it2   it3   it4   it5   it6   it7   it8
+   0 | EXIT  |  8477 |    -1 |   16148 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+   1 | NEE   |  8477 | 17373 |   19189 | 10130 10465 10821 12343 13228 13549 14219 15176 15589
+   2 | NEE   |  8477 | 17373 |   18547 | 10130 10465 10821 12343 13228 13549 14219 15176 15589
+   3 | NEE   |  8477 | 17373 |   19189 | 10130 10465 10821 12343    -1    -1    -1    -1    -1
+   4 | DELTA |  8477 | 17373 |   24374 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+   7 | NEE   |  8477 | 17373 |   19817 | 10130 10465 10821 12343    -1    -1    -1    -1    -1
+  10 | NEE   |  8477 | 17373 |   24374 | 10130 10465 10821 12343 13228 13549 14219    -1    -1
+  15 | EXIT  |    -1 |    -1 |   16148 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+  16 | EXIT  |  8477 |    -1 |   16148 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+  17 | NEE   |  8477 | 17373 |   24374 | 10130 10465 10821 12343    -1    -1    -1    -1    -1
+  18 | NEE   |  8477 | 17373 |   24374 | 10130 10465 10821    -1    -1    -1    -1    -1    -1
+  22 | EXIT  |  8477 |    -1 |   16148 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+  23 | EXIT  |  8477 |    -1 |   16148 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+  24 | NEE   |  8477 | 17373 |   24374 | 10130 10465 10821    -1    -1    -1    -1    -1    -1
+  25 | NEE   |  8477 | 17373 |   18547 | 10130 10465 10821    -1    -1    -1    -1    -1    -1
+  26 | NEE   |  8477 | 17373 |   19189 | 10130 10465 10821 12343 13228 13549 14219    -1    -1
+--- ts_fix (off=4, USE_FIX=1 timeline!) ---
+OK USE_FIX=1 xyzOff=4
+lane | role  |    b2 |   b3 | afterTP | it0   it1   it2   it3   it4   it5   it6   it7   it8
+   0 | EXIT  |  8982 |    -1 |   21947 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+   1 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345 12649 13564 13899 14594 15508 15944
+   2 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345 12649 13564 13899 14594 15508 15944
+   3 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345 12649    -1    -1    -1    -1    -1
+   4 | DELTA |  8982 | 16564 |   21947 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+   7 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345 12649    -1    -1    -1    -1    -1
+  10 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345 12649 13564 13899 14594    -1    -1
+  15 | EXIT  |    -1 |    -1 |   21947 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+  16 | EXIT  |  8982 |    -1 |   21947 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+  17 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345 12649    -1    -1    -1    -1    -1
+  18 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345    -1    -1    -1    -1    -1    -1
+  22 | EXIT  |  8982 |    -1 |   21947 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+  23 | EXIT  |  8982 |    -1 |   21947 |    -1    -1    -1    -1    -1    -1    -1    -1    -1
+  24 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345    -1    -1    -1    -1    -1    -1
+  25 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345    -1    -1    -1    -1    -1    -1
+  26 | NEE   |  8982 | 16564 |   21947 | 10626 10975 11345 12649 13564 13899 14594    -1    -1
+
+--- Native uninstrumented test (NO compute-sanitizer!) ---
+native off=4:       OK USE_FIX=0 ANYHIT_MODE=0
+native off=0x100000: OK USE_FIX=0 ANYHIT_MODE=0
+
+--- Occlusion iteration ablation (compute-sanitizer, off=256) ---
+  [full] ========= Invalid __global__ read of size 4 bytes ========= Invalid __global__ read of size 4 bytes 
+  [no_iter8] ========= Invalid __global__ read of size 4 bytes ========= Invalid __global__ read of size 4 bytes 
+  [no_iter6] ========= ERROR SUMMARY: 0 errors 
+  [no_iter3] ========= ERROR SUMMARY: 0 errors 
+  [no_iter2] ========= ERROR SUMMARY: 0 errors 
+  [only_iter2] ========= ERROR SUMMARY: 0 errors 
+  [only_iter6] ========= ERROR SUMMARY: 0 errors 
+  [only_iter8] ========= ERROR SUMMARY: 0 errors 
+
+=== DONE. Output saved to /home/pp26s052/simplePathTracingWithCuda/repro_ptxas_ur_bug/step17_out.txt ===

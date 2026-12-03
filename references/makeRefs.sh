@@ -5,10 +5,10 @@ set -uo pipefail
 
 BIN=${BIN:-./bin/pathTracing}
 REF_SPP=${REF_SPP:-4096}
-SEEDS=${SEEDS:-"999 1000"}
-THREADS=${THREADS:-$(nproc)}
+SEEDS=${SEEDS:-"999"}
+THREADS=${THREADS:-30}
 OUTDIR=${OUTDIR:-references}
-SCENES=${SCENES:-"01 diffuse scattering example geometry"}   # cheapest first
+SCENES=${SCENES:-"01 diffuse scattering example geometry mac_desktop"}   # cheapest first
 
 mkdir -p "$OUTDIR"
 cp "$0" "$OUTDIR/makeRefs.sh"

@@ -1,7 +1,7 @@
-date:        2026-12-01T07:23:50+00:00
-host:        gx10-d70c
-git commit:  7ef987c87d14460862effd6f20a6376da24f6d64 (CPU-baseline)
-git dirty:   no
-binary:      ./bin/pathTracing  sha256=6996e16382d58981
-settings:    REF_SPP=4096 SEEDS="999 1000" THREADS=20
-scenes:      01 diffuse scattering example geometry
+date:        2026-12-02T22:57:11+08:00
+host:        ws1
+git commit:  8fab37e8b4f0177c6224b5d1250da4de247e16d3 (CPU-baseline)
+git dirty:   YES
+binary:      ./bin/pathTracing  sha256=96bc4b40ee3089f7
+settings:    REF_SPP=4096 SEEDS="999" THREADS=30
+scenes:      01 diffuse scattering example geometry mac_desktop

@@ -1,0 +1,22 @@
+# date:        2026-12-08T06:15:00+00:00   commit ab90feb   spp=256 seed=42
+scene        threads  runs     median_s        min_s        max_s
+01                 1     1      49.3691      49.3691      49.3691
+01                20     5       3.3408       3.3384       3.4120
+diffuse            1     1      64.8947      64.8947      64.8947
+diffuse           20     5       4.4413       4.3929       4.4748
+example            1     1      98.8457      98.8457      98.8457
+example           20     5       6.8167       6.8090       6.9179
+geometry           1     1     110.2819     110.2819     110.2819
+geometry          20     5       7.6851       7.5814       7.7363
+mac_desktop        1     1     168.1578     168.1578     168.1578
+mac_desktop       20     5      11.9337      11.7294      11.9899
+scattering         1     1     110.2683     110.2683     110.2683
+scattering        20     5       7.4587       7.4167       7.4997
+
+scene            1-thread_s     N-thread_s   speedup
+01                  49.3691         3.3408    14.78x  (N=20)
+diffuse             64.8947         4.4413    14.61x  (N=20)
+example             98.8457         6.8167    14.50x  (N=20)
+geometry           110.2819         7.6851    14.35x  (N=20)
+mac_desktop        168.1578        11.9337    14.09x  (N=20)
+scattering         110.2683         7.4587    14.78x  (N=20)

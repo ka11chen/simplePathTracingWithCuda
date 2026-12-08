@@ -59,7 +59,7 @@ Key wavefront mechanics:
 - **Continuous path regeneration**: At the start of each bounce iteration, terminated slots in the active ping-pong pool are refilled with new primary rays (`exactTiles` fast path skips device-to-host counter readbacks whenever `width % 8 == 0 && height % 4 == 0`). This eliminates tail underutilization across late bounces and removes the old `MAX_BATCH = 128` batch split.
 - **Warp-aggregated stream compaction (`warpAppend`)**: Uses `__activemask()`, `__ffs()`, `__popc()`, and `__shfl_sync()` (safe under Volta/Hopper independent thread scheduling) to perform one `atomicAdd` per warp and preserve spatial coherence among surviving rays.
 - **Ultra-compact 68-byte SoA path state**:
-  - Precomputed scalar `prevBsdfPdf` (4 B) at the end of each non-specular bounce instead of carrying `preN1, preN2, preObjIdx, preL, preV, preN` (60 B) across bounces.
+  - Precomputed scalar `prevBsdfPdf` (4 B) at the end of each non-specular bounce instead of carrying `preN1, preN2, preObjIdx, preL, preV, preN` (56 B) across bounces.
   - Vectorized 128-bit loads/stores (`GpuReal4` for `origWvl` and `dirThru`, `ulonglong2` for `Pcg32`), separate `intensity` (4 B) updated directly by `intersectShadowKernel`, `extPdf` (`GpuReal2`, 8 B), and `meta` (`uint2`, 8 B).
   - `intersectClosestKernel` reads only `32 B/ray` (`origWvl`, `dirThru`) and writes `20 B/ray` (`normDist`, `hitId`), dropping unused `lightHit.normal` computation.
 - **Exact parity with `src/render.c` on misses and clamping**:

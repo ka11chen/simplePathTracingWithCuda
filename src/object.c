@@ -1,4 +1,5 @@
 #include "object.h"
+#include "scene_internal.h"
 #include <stdlib.h>
 
 /*
@@ -85,3 +86,5 @@ Real getObjectInsideBaseColor(Object *self, Real lambda) {
 }
 
 Vector getNormalVector(Object *self, Point p) { return NormalVectorOfPoint(self->shape, p); }
+
+const Shape *ptGetObjectShape(const Object *obj) { return obj->shape; }

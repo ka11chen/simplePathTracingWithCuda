@@ -128,25 +128,35 @@ static inline Vector cosineVectorSample(MT19937 *mt) {
 typedef struct {
     CollideResult firstCollideObjectResult;
     Object *firstCollideObject;
+    int firstCollideObjIdx;
 } SingleRayCollideObjectResult;
 
 static inline SingleRayCollideObjectResult singleRayCollideObject(Object **objects,
+                                                                  const SceneBvh *bvh,
                                                                   ReversedRay *ray) {
+    if (bvh != NULL) {
+        BvhHitResult hit = bvhIntersectClosest(bvh, ray);
+        return (SingleRayCollideObjectResult){hit.result, hit.object, hit.objIdx};
+    }
+
     // test the first object to touch, ignore light source
     int objectsCount = getSize(objects);
 
     CollideResult firstCollideObjectResult = {false, INFINITY};
     Object *firstCollideObject = NULL;
+    int firstCollideObjIdx = -1;
     for (int i = 0; i < objectsCount; i++) {
         CollideResult collideResult = collideObject(objects[i], ray);
         if (!collideResult.collide) continue;
         if (collideResult.distance <= firstCollideObjectResult.distance) {
             firstCollideObjectResult = collideResult;
             firstCollideObject = objects[i];
+            firstCollideObjIdx = i;
         }
     }
 
-    return (SingleRayCollideObjectResult){firstCollideObjectResult, firstCollideObject};
+    return (SingleRayCollideObjectResult){firstCollideObjectResult, firstCollideObject,
+                                          firstCollideObjIdx};
 }
 
 typedef struct {
@@ -412,15 +422,21 @@ static inline NextSimulationData sampleDiffusion(MT19937 *mt, Vector N, Real F, 
 }
 
 // This function detects if anything collides before the given distance
-// If so, return true, vice versa.
+// If so, return false, vice versa.
 static inline bool visibilityTest(ReversedRay *shadowRay, Real distance, Object **objects,
-                                  LightSource **sources, LightSource *src) {
+                                  LightSource **sources, LightSource *src, const SceneBvh *bvh) {
     // visibility test
-    for (int i = 0; i < getSize(objects); i++) {
-        // any object on the path of light will block the ray
-        Real collideObjectDistance = collideObject(objects[i], shadowRay).distance;
-        if (collideObjectDistance < distance - error) {
+    if (bvh != NULL) {
+        if (bvhIntersectAnyHit(bvh, shadowRay, distance - error)) {
             return false;
+        }
+    } else {
+        for (int i = 0; i < getSize(objects); i++) {
+            // any object on the path of light will block the ray
+            Real collideObjectDistance = collideObject(objects[i], shadowRay).distance;
+            if (collideObjectDistance < distance - error) {
+                return false;
+            }
         }
     }
 
@@ -442,9 +458,9 @@ static inline bool visibilityTest(ReversedRay *shadowRay, Real distance, Object 
 // refraction while still being absorbed by the medium (docs/development/CPU_SSS_POLYGON_BUG.md).
 static const Real sssBackstep = 10 * error;
 
-static inline NextSimulationData sampleSSS(Object *obj, Complex n2, Object **objects,
-                                           LightSource **sources, MT19937 *mt, ReversedRay *curRay,
-                                           bool insideObject) {
+static inline NextSimulationData sampleSSS(Object *obj, int objIdx, Complex n2, Object **objects,
+                                           LightSource **sources, const SceneBvh *bvh, MT19937 *mt,
+                                           ReversedRay *curRay, bool insideObject) {
     static const int maxDepth = 1e7;
     Real sigmaS = insideObject ? getObjectInsideSigmaS(obj, curRay->wavelength)
                                : getObjectOutsideSigmaS(obj, curRay->wavelength);
@@ -455,14 +471,15 @@ static inline NextSimulationData sampleSSS(Object *obj, Complex n2, Object **obj
     Real albedo = sigmaT > error ? sigmaS / sigmaT : 1.0;
     ReversedRay ray = *curRay;
     Real scalingFactor = 1;
+    bool useBlas = bvhHasSssBlas(bvh, objIdx);
 
     for (int i = 0; i < maxDepth; i++) {
-        CollideResult result = collideObject(obj, &ray);
-        Real boundaryDistance = result.distance;
-
-        // sample walk distance by sigma_t
+        // sample walk distance first so the SSS BLAS query can be clipped at walkDistance
         Real xi = fmax(error, randomReal(mt)); // to prevent log(0)
         Real walkDistance = sigmaT < error ? INFINITY : (-rlog(xi) / sigmaT);
+
+        Real boundaryDistance = useBlas ? bvhIntersectSssObject(bvh, objIdx, &ray, walkDistance)
+                                        : collideObject(obj, &ray).distance;
 
         // test if this walk collides with something
         bool collideWithBoundary = walkDistance >= boundaryDistance;
@@ -498,8 +515,9 @@ static inline NextSimulationData sampleSSS(Object *obj, Complex n2, Object **obj
 }
 
 static inline NextSimulationData sampleBSDF(CollideResult *firstCollideObjectResult,
-                                            Object *firstCollideObject, Object **objects,
-                                            LightSource **sources, Real *extinctionFactor,
+                                            Object *firstCollideObject, int firstCollideObjIdx,
+                                            Object **objects, LightSource **sources,
+                                            const SceneBvh *bvh, Real *extinctionFactor,
                                             ReversedRay ray, MT19937 *mt) {
     static const NextSimulationData notCollideData = {0};
 
@@ -619,7 +637,8 @@ static inline NextSimulationData sampleBSDF(CollideResult *firstCollideObjectRes
 
     if (halfTransparent) {
         bool endupInside = transmission ? (!hitFromInside) : hitFromInside;
-        nxt = sampleSSS(firstCollideObject, IOR, objects, sources, mt, &nxt.nxtRay, endupInside);
+        nxt = sampleSSS(firstCollideObject, firstCollideObjIdx, IOR, objects, sources, bvh, mt,
+                        &nxt.nxtRay, endupInside);
 
         if (nxt.scalingFactor == 0) return notCollideData;
         scalingFactor *= nxt.scalingFactor;
@@ -803,8 +822,8 @@ static inline Real pBSDF(Complex n1, Complex n2, Object *collideObject, Vector l
 static inline LightIntensity sampleNEE(Complex n1, Complex n2,
                                        CollideResult *firstCollideObjectResult,
                                        Object *firstCollideObject, Point collidePoint,
-                                       Object **objects, LightSource **sources, MT19937 *mt,
-                                       ReversedRay ray, Real extinctionFactor) {
+                                       Object **objects, LightSource **sources, const SceneBvh *bvh,
+                                       MT19937 *mt, ReversedRay ray, Real extinctionFactor) {
     int sourcesCount = getSize(sources);
     Real scalingFactor = sourcesCount;
     // randomly choose a light source in sources
@@ -843,7 +862,7 @@ static inline LightIntensity sampleNEE(Complex n1, Complex n2,
 
     ReversedRay shadowRay = getRay(nxtStart, l, ray.wavelength);
     Real distance = lengthOf(vecMinus(point, nxtStart));
-    bool reach = visibilityTest(&shadowRay, distance, objects, sources, src);
+    bool reach = visibilityTest(&shadowRay, distance, objects, sources, src, bvh);
     if (!reach) return 0;
     // convert dA to d(omega) so that p(d(omega)) = p(dA) * jacobian
 
@@ -887,16 +906,17 @@ static inline Real pNEE(ReversedRay *shadowRay, LightSource **sources,
 }
 
 static LightIntensity tracePath(ReversedRay initRay, Object **objects, LightSource **sources,
-                                MT19937 *mt, int maxDepth, Real extinctionFactor) {
+                                const SceneBvh *bvh, MT19937 *mt, int maxDepth,
+                                Real extinctionFactor) {
     Real intensity = 0;
     Real throughput = 1;
 
-    ReversedRay preRay;
+    ReversedRay preRay = {0};
     ReversedRay curRay = initRay;
-    Complex preN1;
-    Complex preN2;
+    Complex preN1 = {0};
+    Complex preN2 = {0};
     Object *preCollideObject = NULL;
-    Vector preL, preV, preN;
+    Vector preL = {0}, preV = {0}, preN = {0};
     // record specular or not in previous round
     bool isSpecularBounce = true; // direct light or specular light should not apply NEE
 
@@ -905,9 +925,11 @@ static LightIntensity tracePath(ReversedRay initRay, Object **objects, LightSour
         // to attain that, we need to simulate both collide with sources and objects to decide which
         // is touched first.
 
-        SingleRayCollideObjectResult collideObjectResult = singleRayCollideObject(objects, &curRay);
+        SingleRayCollideObjectResult collideObjectResult =
+            singleRayCollideObject(objects, bvh, &curRay);
         CollideResult firstCollideObjectResult = collideObjectResult.firstCollideObjectResult;
         Object *firstCollideObject = collideObjectResult.firstCollideObject;
+        int firstCollideObjIdx = collideObjectResult.firstCollideObjIdx;
 
         SingleRayCollideSourceResult collideSourceResult = singleRayCollideSource(sources, &curRay);
         CollideLightSourceResult firstCollideSourceResult =
@@ -983,12 +1005,13 @@ static LightIntensity tracePath(ReversedRay initRay, Object **objects, LightSour
             // we have multiplied the result in sampleNEE by MIS weight
             LightIntensity NEEres =
                 sampleNEE(n1, n2, &firstCollideObjectResult, firstCollideObject, collidePoint,
-                          objects, sources, mt, curRay, extinctionFactor);
+                          objects, sources, bvh, mt, curRay, extinctionFactor);
             intensity += throughput * NEEres;
         }
 
-        NextSimulationData BSDFnxt = sampleBSDF(&firstCollideObjectResult, firstCollideObject,
-                                                objects, sources, &extinctionFactor, curRay, mt);
+        NextSimulationData BSDFnxt =
+            sampleBSDF(&firstCollideObjectResult, firstCollideObject, firstCollideObjIdx, objects,
+                       sources, bvh, &extinctionFactor, curRay, mt);
         if (BSDFnxt.scalingFactor < error) break;
 
         // this is used to inform the next loop to not calculate MIS
@@ -1022,8 +1045,8 @@ static LightIntensity tracePath(ReversedRay initRay, Object **objects, LightSour
     return intensity;
 }
 
-void renderPixel(Camera *camera, VirtualScreen *vs, int x, int y, Object **objects,
-                 LightSource **sources, MT19937 *mt, int maxDepth) {
+void renderPixelWithBvh(Camera *camera, VirtualScreen *vs, int x, int y, Object **objects,
+                        LightSource **sources, const SceneBvh *bvh, MT19937 *mt, int maxDepth) {
     if (sources == NULL) return;
 
     // anti-aliasing by giving the init point a little shift
@@ -1043,7 +1066,7 @@ void renderPixel(Camera *camera, VirtualScreen *vs, int x, int y, Object **objec
 
     initRay = getInitRay(camera, fixedX, fixedY, randomWavelength);
 
-    intensityResult = tracePath(initRay, objects, sources, mt, maxDepth, 0);
+    intensityResult = tracePath(initRay, objects, sources, bvh, mt, maxDepth, 0);
 
     if (!isfinite(intensityResult)) return;
 
@@ -1055,4 +1078,9 @@ void renderPixel(Camera *camera, VirtualScreen *vs, int x, int y, Object **objec
 
     updateScreen(vs, x, y, colorResult);
     return;
+}
+
+void renderPixel(Camera *camera, VirtualScreen *vs, int x, int y, Object **objects,
+                 LightSource **sources, MT19937 *mt, int maxDepth) {
+    renderPixelWithBvh(camera, vs, x, y, objects, sources, NULL, mt, maxDepth);
 }

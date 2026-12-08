@@ -1,6 +1,7 @@
 #ifndef RENDER_H
 #define RENDER_H
 #include "base.h"
+#include "bvh.h"
 #include "camera.h"
 #include "dynamicArray.h"
 #include "lightSource.h"
@@ -39,5 +40,8 @@ void destroyScreen(VirtualScreen *screen);
 
 void renderPixel(Camera *camera, VirtualScreen *s, int x, int y, Object **objects,
                  LightSource **sources, MT19937 *mt, int maxDepth);
+
+void renderPixelWithBvh(Camera *camera, VirtualScreen *s, int x, int y, Object **objects,
+                        LightSource **sources, const SceneBvh *bvh, MT19937 *mt, int maxDepth);
 
 #endif

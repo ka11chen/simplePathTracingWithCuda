@@ -131,6 +131,7 @@ typedef struct {
     VirtualScreen *vs;
     Object **objects;
     LightSource **sources;
+    const SceneBvh *bvh;
     Camera *camera;
     int workerCount;
     int maxDepth;
@@ -141,6 +142,7 @@ typedef struct {
 typedef struct Multithreads {
     pthread_t *threadPool;
     ThreadSafeQueue *taskQueue;
+    SceneBvh *bvh;
     int threadCount;
     int *exit;
 } Multithreads;
@@ -150,6 +152,7 @@ static void *worker(void *para) {
     int id = workerPara->id;
     Object **objects = workerPara->objects;
     LightSource **sources = workerPara->sources;
+    const SceneBvh *bvh = workerPara->bvh;
     Camera *camera = workerPara->camera;
     int maxDepth = workerPara->maxDepth;
     VirtualScreen *vs = workerPara->vs;
@@ -165,7 +168,7 @@ static void *worker(void *para) {
         int rightBoundary = range->rightBoundary;
         for (int i = leftBoundary; i <= rightBoundary; i++) {
             int x = getX(vs, i), y = getY(vs, i);
-            renderPixel(camera, vs, x, y, objects, sources, mt, maxDepth);
+            renderPixelWithBvh(camera, vs, x, y, objects, sources, bvh, mt, maxDepth);
         }
 
         TSQPush(taskQueue, range);
@@ -188,6 +191,8 @@ Multithreads *initMultithreads(VirtualScreen *vs, int threadCount, Object **obje
         exit(1);
     }
     *mul->exit = 0;
+
+    mul->bvh = buildSceneBvh(objects);
 
     int rangeLength = getScreenWidth(vs) * getScreenHeight(vs);
     // here, we divide the screen into (blockCount) blocks
@@ -222,6 +227,7 @@ Multithreads *initMultithreads(VirtualScreen *vs, int threadCount, Object **obje
         parai->id = i;
         parai->objects = objects;
         parai->sources = sources;
+        parai->bvh = mul->bvh;
         parai->vs = vs;
         parai->workerCount = threadCount;
         parai->camera = camera;
@@ -243,6 +249,7 @@ void destroyMultithreads(Multithreads *mul) {
     free(mul->threadPool);
     free(mul->exit);
     destroyTSQueue(mul->taskQueue);
+    destroySceneBvh(mul->bvh);
     free(mul);
 }
 
@@ -255,6 +262,7 @@ typedef struct {
     VirtualScreen *vs;
     Object **objects;
     LightSource **sources;
+    const SceneBvh *bvh;
     Camera *camera;
     int maxDepth, spp;
     uint32_t seed;
@@ -270,7 +278,8 @@ static void *benchWorker(void *para) {
         for (int x = 0; x < width; x++) {
             int y = getY(p->vs, row * width + x);
             for (int s = 0; s < p->spp; s++)
-                renderPixel(p->camera, p->vs, x, y, p->objects, p->sources, mt, p->maxDepth);
+                renderPixelWithBvh(p->camera, p->vs, x, y, p->objects, p->sources, p->bvh, mt,
+                                   p->maxDepth);
         }
         destroyMT19937(mt);
     }
@@ -279,10 +288,12 @@ static void *benchWorker(void *para) {
 
 void runFixedWorkload(VirtualScreen *vs, int threadCount, Object **objects, LightSource **sources,
                       Camera *camera, int maxDepth, int spp, uint32_t seed) {
+    SceneBvh *bvh = buildSceneBvh(objects);
     atomic_int nextRow = 0;
-    BenchPara para = {vs, objects, sources, camera, maxDepth, spp, seed, &nextRow};
+    BenchPara para = {vs, objects, sources, bvh, camera, maxDepth, spp, seed, &nextRow};
     pthread_t *pool = malloc(sizeof(pthread_t) * threadCount);
     for (int i = 0; i < threadCount; i++) pthread_create(&pool[i], NULL, benchWorker, &para);
     for (int i = 0; i < threadCount; i++) pthread_join(pool[i], NULL);
     free(pool);
+    destroySceneBvh(bvh);
 }

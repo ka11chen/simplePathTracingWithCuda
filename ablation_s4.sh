@@ -15,17 +15,24 @@
 #   s4_full       : Exact S4 wavefront (no ablation flags)
 #
 # Usage:
-#   ./ablation_s4.sh                        # default: 5 interleaved runs, all 6 scenes
+#   ./ablation_s4.sh                        # default: builds on login node, runs GPU phase via SRUN
 #   RUNS=3 ./ablation_s4.sh                 # quick 3-run sweep
 #   RUN_MEMCHECK=1 ./ablation_s4.sh         # also run compute-sanitizer memcheck
 #   RUN_NCU=1 ./ablation_s4.sh              # also run Nsight Compute on example (8 spp)
+#   SRUN="" ./ablation_s4.sh                # run GPU commands directly (no srun)
 #   CUDA_ARCH=sm_89 ./ablation_s4.sh        # override GPU architecture
 #   SCENES_FILTER="example mac_desktop" ./ablation_s4.sh
 
 set -euo pipefail
 
+GPU_ONLY=0
+if [[ "${1:-}" == "--gpu-only" ]]; then
+    GPU_ONLY=1
+fi
+
 CUDA_ARCH="${CUDA_ARCH:-sm_90}"
 NVCC="${NVCC:-nvcc}"
+SRUN="${SRUN:-srun -A ACD115218 -p dev -N1 -n1 -c8 --gpus-per-node=1}"
 if [[ -z "${CC:-}" ]]; then
     if command -v gcc >/dev/null 2>&1; then
         CC="gcc"
@@ -38,6 +45,8 @@ SEED="${SEED:-42}"
 RUN_MEMCHECK="${RUN_MEMCHECK:-0}"
 RUN_NCU="${RUN_NCU:-0}"
 S2_COMMIT="${S2_COMMIT:-293997b}"
+SCENES_FILTER="${SCENES_FILTER:-}"
+export CUDA_ARCH RUNS SEED RUN_MEMCHECK RUN_NCU SCENES_FILTER S2_COMMIT
 
 BUILD_DIR="build_ablation"
 OUT_DIR="ablation_results"
@@ -62,13 +71,89 @@ scene_spp() {
     esac
 }
 
+run_gpu_phase() {
+    local gpu_info
+    gpu_info="$(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader 2>/dev/null || echo unknown)"
+    echo "================================================================"
+    echo "GPU Execution Phase"
+    echo "  node      : $(hostname)"
+    echo "  gpu       : $gpu_info"
+    echo "  runs/seed : $RUNS interleaved runs, seed=$SEED"
+    echo "  scenes    : ${SCENES[*]}"
+    echo "================================================================"
+
+    if [[ "$RUN_MEMCHECK" == "1" ]]; then
+        echo "[opt] Running compute-sanitizer --tool memcheck on all 5 binaries..."
+        for v in "${VARIANTS[@]}"; do
+            echo "  memcheck: $v (example 4 spp + mac_desktop 2 spp)"
+            compute-sanitizer --tool memcheck --error-exitcode=1 \
+                "$BUILD_DIR/bin_${v}" --scene scenes/example.txt --width 180 --height 120 \
+                --bench --spp 4 --seed "$SEED" >/dev/null
+            compute-sanitizer --tool memcheck --error-exitcode=1 \
+                "$BUILD_DIR/bin_${v}" --scene scenes/mac_desktop.txt --width 160 --height 100 \
+                --bench --spp 2 --seed "$SEED" >/dev/null
+        done
+        echo "  all 5 binaries passed compute-sanitizer memcheck!"
+        echo
+    fi
+
+    echo "[3/4] Running warm-up and $RUNS interleaved benchmark rounds per scene..."
+    for v in "${VARIANTS[@]}"; do
+        "$BUILD_DIR/bin_${v}" --scene scenes/01.txt --bench --spp 8 --seed "$SEED" >/dev/null
+    done
+
+    {
+        echo "# $(date -Iseconds) host=$(hostname) gpu=$gpu_info arch=$CUDA_ARCH runs=$RUNS seed=$SEED"
+        echo "scene,spp,variant,run,time_s,Msamples_per_s"
+    } > "$CSV_FILE"
+
+    for sc in "${SCENES[@]}"; do
+        spp="$(scene_spp "$sc")"
+        echo "  Scene: $sc (${spp} spp)"
+        for r in $(seq 1 "$RUNS"); do
+            for v in "${VARIANTS[@]}"; do
+                xyz_args=()
+                if [[ "$r" == "1" ]]; then
+                    xyz_args=(--out-xyz "$BUILD_DIR/xyz/${sc}_${v}.xyz")
+                fi
+                line=$("$BUILD_DIR/bin_${v}" --scene "scenes/${sc}.txt" --bench \
+                       --spp "$spp" --seed "$SEED" "${xyz_args[@]}" | grep '^BENCH')
+                time_s=$(sed -n 's/.*time_s=\([^ ]*\).*/\1/p' <<< "$line")
+                ms=$(sed -n 's/.*Msamples_per_s=\([^ ]*\).*/\1/p' <<< "$line")
+                echo "$sc,$spp,$v,$r,$time_s,$ms" >> "$CSV_FILE"
+                printf "    run %d/%d  %-14s  time=%8.4fs  %7.2f Msamp/s\n" \
+                    "$r" "$RUNS" "$v" "$time_s" "$ms"
+            done
+        done
+    done
+
+    if [[ "$RUN_NCU" == "1" ]]; then
+        echo
+        echo "[opt] Running Nsight Compute on example (8 spp)..."
+        NCU_DIR="$OUT_DIR/ncu"
+        mkdir -p "$NCU_DIR"
+        METRICS="launch__registers_per_thread,sm__warps_active.avg.pct_of_peak_sustained_active,smsp__thread_inst_executed_per_inst_executed.ratio,smsp__warp_issue_stalled_no_instruction_per_warp_active.pct,lts__t_sector_hit_rate.pct,gpu__time_duration.sum"
+        for v in "${VARIANTS[@]}"; do
+            echo "  ncu: $v"
+            ncu --csv --metrics "$METRICS" \
+                "$BUILD_DIR/bin_${v}" --scene scenes/example.txt --bench --spp 8 --seed "$SEED" \
+                > "$NCU_DIR/${v}_example.csv" 2>&1 || echo "  WARNING: ncu failed for $v"
+        done
+    fi
+}
+
+if [[ "$GPU_ONLY" == "1" ]]; then
+    run_gpu_phase
+    exit 0
+fi
+
 echo "================================================================"
-echo "S4 Ablation Benchmark"
+echo "S4 Ablation Benchmark (Build Phase)"
 echo "  host      : $(hostname)"
-echo "  gpu       : $(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader 2>/dev/null || echo unknown)"
 echo "  nvcc      : $($NVCC --version | tail -n 1)"
 echo "  arch      : $CUDA_ARCH"
 echo "  cc        : $CC"
+echo "  srun      : ${SRUN:-<direct>}"
 echo "  runs/seed : $RUNS interleaved runs, seed=$SEED"
 echo "  scenes    : ${SCENES[*]}"
 echo "================================================================"
@@ -145,71 +230,14 @@ echo "--------------------------------------"
 echo
 
 # ------------------------------------------------------------------
-# Optional: compute-sanitizer memcheck on all 5 binaries
+# 3. GPU Phase (single Slurm GPU allocation via SRUN so all runs share
+#    the same GPU node without per-run scheduling overhead)
 # ------------------------------------------------------------------
-if [[ "$RUN_MEMCHECK" == "1" ]]; then
-    echo "[opt] Running compute-sanitizer --tool memcheck on all 5 binaries..."
-    for v in "${VARIANTS[@]}"; do
-        echo "  memcheck: $v (example 4 spp + mac_desktop 2 spp)"
-        compute-sanitizer --tool memcheck --error-exitcode=1 \
-            "$BUILD_DIR/bin_${v}" --scene scenes/example.txt --width 180 --height 120 \
-            --bench --spp 4 --seed "$SEED" >/dev/null
-        compute-sanitizer --tool memcheck --error-exitcode=1 \
-            "$BUILD_DIR/bin_${v}" --scene scenes/mac_desktop.txt --width 160 --height 100 \
-            --bench --spp 2 --seed "$SEED" >/dev/null
-    done
-    echo "  all 5 binaries passed compute-sanitizer memcheck!"
-    echo
-fi
-
-# ------------------------------------------------------------------
-# 3. Warm-up & Interleaved Benchmark Runs
-# ------------------------------------------------------------------
-echo "[3/4] Running warm-up and $RUNS interleaved benchmark rounds per scene..."
-for v in "${VARIANTS[@]}"; do
-    "$BUILD_DIR/bin_${v}" --scene scenes/01.txt --bench --spp 8 --seed "$SEED" >/dev/null
-done
-
-{
-    echo "# $(date -Iseconds) host=$(hostname) arch=$CUDA_ARCH runs=$RUNS seed=$SEED"
-    echo "scene,spp,variant,run,time_s,Msamples_per_s"
-} > "$CSV_FILE"
-
-for sc in "${SCENES[@]}"; do
-    spp="$(scene_spp "$sc")"
-    echo "  Scene: $sc (${spp} spp)"
-    for r in $(seq 1 "$RUNS"); do
-        for v in "${VARIANTS[@]}"; do
-            xyz_args=()
-            if [[ "$r" == "1" ]]; then
-                xyz_args=(--out-xyz "$BUILD_DIR/xyz/${sc}_${v}.xyz")
-            fi
-            line=$("$BUILD_DIR/bin_${v}" --scene "scenes/${sc}.txt" --bench \
-                   --spp "$spp" --seed "$SEED" "${xyz_args[@]}" | grep '^BENCH')
-            time_s=$(sed -n 's/.*time_s=\([^ ]*\).*/\1/p' <<< "$line")
-            ms=$(sed -n 's/.*Msamples_per_s=\([^ ]*\).*/\1/p' <<< "$line")
-            echo "$sc,$spp,$v,$r,$time_s,$ms" >> "$CSV_FILE"
-            printf "    run %d/%d  %-14s  time=%8.4fs  %7.2f Msamp/s\n" \
-                "$r" "$RUNS" "$v" "$time_s" "$ms"
-        done
-    done
-done
-
-# ------------------------------------------------------------------
-# Optional: Nsight Compute metrics on example (8 spp)
-# ------------------------------------------------------------------
-if [[ "$RUN_NCU" == "1" ]]; then
-    echo
-    echo "[opt] Running Nsight Compute on example (8 spp)..."
-    NCU_DIR="$OUT_DIR/ncu"
-    mkdir -p "$NCU_DIR"
-    METRICS="launch__registers_per_thread,sm__warps_active.avg.pct_of_peak_sustained_active,smsp__thread_inst_executed_per_inst_executed.ratio,smsp__warp_issue_stalled_no_instruction_per_warp_active.pct,lts__t_sector_hit_rate.pct,gpu__time_duration.sum"
-    for v in "${VARIANTS[@]}"; do
-        echo "  ncu: $v"
-        ncu --csv --metrics "$METRICS" \
-            "$BUILD_DIR/bin_${v}" --scene scenes/example.txt --bench --spp 8 --seed "$SEED" \
-            > "$NCU_DIR/${v}_example.csv" 2>&1 || echo "  WARNING: ncu failed for $v"
-    done
+if [[ -n "$SRUN" && -z "${SLURM_JOB_ID:-}" ]]; then
+    echo "[3/4] Launching GPU phase on a single allocation via: $SRUN"
+    $SRUN bash "$0" --gpu-only
+else
+    run_gpu_phase
 fi
 
 # ------------------------------------------------------------------

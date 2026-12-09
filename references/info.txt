@@ -1,7 +1,0 @@
-date:        2026-12-01T07:23:50+00:00
-host:        gx10-d70c
-git commit:  7ef987c87d14460862effd6f20a6376da24f6d64 (CPU-baseline)
-git dirty:   no
-binary:      ./bin/pathTracing  sha256=6996e16382d58981
-settings:    REF_SPP=4096 SEEDS="999 1000" THREADS=20
-scenes:      01 diffuse scattering example geometry

@@ -130,7 +130,194 @@ __device__ __forceinline__ bool texIsHalfTransparent(uint32_t tags) {
     return (tags & TEX_HALF_TRANSPARENT) == TEX_HALF_TRANSPARENT;
 }
 
-/* ==================== Zero-Branch Unified LUT Evaluation ==================== */
+/* ==================== Spectral / Material Evaluation ==================== */
+
+#ifdef ABLATION_NO_LUT
+
+__device__ __forceinline__ GpuReal evalCustomRealLut(const GpuReal *luts, int offset,
+                                                     GpuReal lambda) {
+    if (luts == nullptr || offset < 0) return (GpuReal)0.0;
+    GpuReal t = (lambda - GPU_LUT_MIN_LAMBDA) * ((GpuReal)1.0 / GPU_LUT_STEP);
+    if (t <= (GpuReal)0.0) return luts[offset];
+    if (t >= (GpuReal)(GPU_LUT_SAMPLES - 1)) return luts[offset + GPU_LUT_SAMPLES - 1];
+    int idx = (int)t;
+    GpuReal frac = t - (GpuReal)idx;
+    return g_lerp(luts[offset + idx], luts[offset + idx + 1], frac);
+}
+
+__device__ __forceinline__ GpuComplex evalCustomComplexLut(const GpuReal *luts, int offset,
+                                                           GpuReal lambda) {
+    if (luts == nullptr || offset < 0) return GpuComplex{0, 0};
+    GpuReal t = (lambda - GPU_LUT_MIN_LAMBDA) * ((GpuReal)1.0 / GPU_LUT_STEP);
+    if (t <= (GpuReal)0.0) return GpuComplex{luts[offset], luts[offset + 1]};
+    if (t >= (GpuReal)(GPU_LUT_SAMPLES - 1)) {
+        int last = offset + 2 * (GPU_LUT_SAMPLES - 1);
+        return GpuComplex{luts[last], luts[last + 1]};
+    }
+    int idx = (int)t;
+    GpuReal frac = t - (GpuReal)idx;
+    int base = offset + 2 * idx;
+    return GpuComplex{g_lerp(luts[base], luts[base + 2], frac),
+                      g_lerp(luts[base + 1], luts[base + 3], frac)};
+}
+
+__device__ __forceinline__ GpuComplex evalTableRefr(GpuReal lambda, const GpuComplex *eta,
+                                                    GpuReal lambdaStep, int lineCount) {
+    if (eta == nullptr || lineCount < 2) return GpuComplex{0, 0};
+    if (lambda < (GpuReal)390.0) return GpuComplex{0, 0};
+    if (lambda > (GpuReal)390.0 + (GpuReal)lineCount * lambdaStep) return GpuComplex{0, 0};
+    int slot = (int)((lambda - (GpuReal)390.0) / lambdaStep);
+    if (slot < 0 || slot + 1 >= lineCount) return GpuComplex{0, 0};
+    GpuReal preLambda = (GpuReal)390.0 + lambdaStep * (GpuReal)slot;
+    GpuReal nxtLambda = (GpuReal)390.0 + lambdaStep * (GpuReal)(slot + 1);
+    return GpuComplex{g_lerpInterval(preLambda, nxtLambda, lambda, eta[slot].R, eta[slot + 1].R),
+                      g_lerpInterval(preLambda, nxtLambda, lambda, eta[slot].I, eta[slot + 1].I)};
+}
+
+__device__ __forceinline__ GpuComplex evalRefractiveIndex(const GpuSceneView &scene,
+                                                          const GpuTexture &tex, GpuReal lambda) {
+    switch (tex.refrKind) {
+    case PT_REFR_AIR:
+        return GpuComplex{(GpuReal)1.0, (GpuReal)0.0};
+    case PT_REFR_PLASTIC:
+        return GpuComplex{(GpuReal)1.5, (GpuReal)0.0};
+    case PT_REFR_AEROGEL:
+        return GpuComplex{(GpuReal)1.01, (GpuReal)1e-7};
+    case PT_REFR_DIAMOND: {
+        GpuReal x = lambda * (GpuReal)1e-3;
+        GpuReal t1 = (GpuReal)0.1750 / x;
+        GpuReal t2 = (GpuReal)0.1060 / x;
+        GpuReal n2 = (GpuReal)1.0 + (GpuReal)0.3306 / ((GpuReal)1.0 - t1 * t1) +
+                     (GpuReal)4.3356 / ((GpuReal)1.0 - t2 * t2);
+        return GpuComplex{g_sqrt(n2), (GpuReal)0.0};
+    }
+    case PT_REFR_MARBLE: {
+        GpuReal l = lambda * (GpuReal)1e-3;
+        GpuReal l2 = l * l;
+        GpuReal n2 = (GpuReal)0.73358749 +
+                     ((GpuReal)0.96464345 * l2) / (l2 - (GpuReal)1.94325203e-2) +
+                     ((GpuReal)1.82831454 * l2) / (l2 - (GpuReal)120.0);
+        return GpuComplex{g_sqrt(n2), (GpuReal)6e-6};
+    }
+    case PT_REFR_PINK_MARBLE: {
+        GpuReal k;
+        if (lambda < (GpuReal)470.0) {
+            k = (GpuReal)6e-6;
+        } else if (lambda < (GpuReal)530.0) {
+            k = g_lerp((GpuReal)6e-6, (GpuReal)8e-6, (lambda - (GpuReal)470.0) / (GpuReal)60.0);
+        } else if (lambda < (GpuReal)650.0) {
+            k = g_lerp((GpuReal)8e-6, (GpuReal)2e-6, (lambda - (GpuReal)530.0) / (GpuReal)120.0);
+        } else {
+            k = (GpuReal)2e-6;
+        }
+        GpuReal l = lambda * (GpuReal)1e-3;
+        GpuReal l2 = l * l;
+        GpuReal n2 = (GpuReal)0.73358749 +
+                     ((GpuReal)0.96464345 * l2) / (l2 - (GpuReal)1.94325203e-2) +
+                     ((GpuReal)1.82831454 * l2) / (l2 - (GpuReal)120.0);
+        return GpuComplex{g_sqrt(n2), k};
+    }
+    case PT_REFR_SAPPHIRE: {
+        GpuComplex eCombined =
+            evalTableRefr(lambda, scene.sapphireEC, (GpuReal)10.0, scene.sapphireCount);
+        GpuReal l = lambda * (GpuReal)1e-3;
+        GpuReal l2 = l * l;
+        GpuReal nterm1 = (GpuReal)1.5039759 * l2 / (l2 - (GpuReal)(0.0740288 * 0.0740288));
+        GpuReal nterm2 = (GpuReal)0.55069141 * l2 / (l2 - (GpuReal)(0.1216529 * 0.1216529));
+        GpuReal nterm3 = (GpuReal)6.5927379 * l2 / (l2 - (GpuReal)(20.072248 * 20.072248));
+        GpuReal n = g_sqrt((GpuReal)1.0 + nterm1 + nterm2 + nterm3);
+        GpuReal epsilon = (eCombined.R + eCombined.I) * (GpuReal)0.5;
+        GpuReal alpha = (GpuReal)2.302585092994046 * epsilon * tex.concentration * (GpuReal)1e-4;
+        GpuReal k = alpha * l / ((GpuReal)4.0 * GPU_PI);
+        return GpuComplex{n, k};
+    }
+    case PT_REFR_SILVER:
+        return evalTableRefr(lambda, scene.agEta, (GpuReal)1.0, scene.agCount);
+    case PT_REFR_GOLD:
+        return evalTableRefr(lambda, scene.auEta, (GpuReal)10.0, scene.auCount);
+    case PT_REFR_COPPER:
+        return evalTableRefr(lambda, scene.cuEta, (GpuReal)10.0, scene.cuCount);
+    case PT_REFR_IRON:
+        return evalTableRefr(lambda, scene.feEta, (GpuReal)10.0, scene.feCount);
+    case PT_REFR_GLASS:
+        return evalTableRefr(lambda, scene.glassEta, (GpuReal)10.0, scene.glassCount);
+    default:
+        return evalCustomComplexLut(scene.customLuts, tex.refrLutOffset, lambda);
+    }
+}
+
+__device__ __forceinline__ GpuReal evalBaseColor(const GpuSceneView &scene, const GpuTexture &tex,
+                                                 GpuReal lambda) {
+    switch (tex.baseKind) {
+    case PT_BASE_WHITE:
+        return (GpuReal)0.8;
+    case PT_BASE_BLACK:
+        return (GpuReal)0.0;
+    case PT_BASE_RED:
+        return (GpuReal)0.05 +
+               (GpuReal)0.75 / ((GpuReal)1.0 + g_exp((GpuReal)(-0.06) * (lambda - (GpuReal)650.0)));
+    default:
+        return evalCustomRealLut(scene.customLuts, tex.baseLutOffset, lambda);
+    }
+}
+
+__device__ __forceinline__ GpuReal evalSigmaS(const GpuSceneView &scene, const GpuTexture &tex,
+                                              GpuReal lambda) {
+    switch (tex.sigmaKind) {
+    case PT_SIGMA_MARBLE:
+        return (GpuReal)0.2;
+    case PT_SIGMA_PINK_MARBLE:
+        if (lambda < (GpuReal)470.0) return (GpuReal)0.21;
+        if (lambda < (GpuReal)530.0) {
+            return g_lerp((GpuReal)0.21, (GpuReal)0.22, (lambda - (GpuReal)470.0) / (GpuReal)60.0);
+        }
+        if (lambda < (GpuReal)650.0) {
+            return g_lerp((GpuReal)0.22, (GpuReal)0.20, (lambda - (GpuReal)530.0) / (GpuReal)120.0);
+        }
+        return (GpuReal)0.20;
+    case PT_SIGMA_AEROGEL: {
+        GpuReal r = (GpuReal)550.0 / lambda;
+        GpuReal r2 = r * r;
+        return (GpuReal)4e-3 * r2 * r2;
+    }
+    default:
+        return evalCustomRealLut(scene.customLuts, tex.sigmaLutOffset, lambda);
+    }
+}
+
+__device__ __forceinline__ double devBlackbody(double wavelength, double T) {
+    double lambda = wavelength * 1e-9;
+    constexpr double h = 6.62607015e-34;
+    constexpr double c = 2.99792458e+8;
+    constexpr double kB = 1.380649e-23;
+    constexpr double c1 = 2.0 * h * c * c;
+    constexpr double c2 = (h * c) / kB;
+    double exponent = c2 / (lambda * T);
+    if (exponent > 700.0) return 0.0;
+    double l2 = lambda * lambda;
+    double l5 = l2 * l2 * lambda;
+    return c1 / (l5 * (exp(exponent) - 1.0));
+}
+
+__device__ __forceinline__ GpuReal evalLightIntensity(const GpuSceneView &scene, int lightIdx,
+                                                      int nLights, GpuReal wavelength) {
+    if (lightIdx < 0 || lightIdx >= nLights || scene.lights == nullptr) {
+        return (GpuReal)0.0;
+    }
+    const GpuLightSource ls = scene.lights[lightIdx];
+    switch (ls.lightKind) {
+    case PT_LIGHT_TUNGSTEN:
+        return (GpuReal)(devBlackbody((double)wavelength, 2800.0) / 215561768139.854309);
+    case PT_LIGHT_SUNLIGHT:
+        return (GpuReal)(devBlackbody((double)wavelength, 5500.0) / 20481294390815.578125);
+    case PT_LIGHT_WHITE:
+        return (GpuReal)(devBlackbody((double)wavelength, 6500.0) / devBlackbody(555.0, 6500.0));
+    default:
+        return evalCustomRealLut(scene.customLuts, ls.lutOffset, wavelength);
+    }
+}
+
+#else
 
 __device__ __forceinline__ GpuReal evalRealLut(const GpuReal *__restrict__ luts, int offset,
                                                GpuReal lambda) {
@@ -180,6 +367,8 @@ __device__ __forceinline__ GpuReal evalLightIntensity(const GpuSceneView &scene,
     }
     return evalRealLut(scene.realLuts, scene.lights[lightIdx].lutOffset, wavelength);
 }
+
+#endif
 
 __device__ __forceinline__ GpuColorXYZ devWavelengthToXYZ(const GpuSceneView &scene,
                                                           GpuReal wavelength) {
@@ -315,6 +504,235 @@ __device__ __forceinline__ bool intersectPolygonPrim(const GpuVec2 *__restrict__
     tOut = t;
     return true;
 }
+
+#ifdef ABLATION_OLD_BVH
+
+__device__ __forceinline__ bool intersectPrimOld(const GpuSceneView &scene, const GpuPrim &prim,
+                                                 GpuVec3 rayStart, GpuVec3 rayDir, GpuReal maxT,
+                                                 GpuReal &tOut) {
+    if (prim.type == GPU_PRIM_TRIANGLE) {
+        GpuVec3 A = v3Sub(prim.b, prim.a);
+        GpuVec3 B = v3Sub(prim.c, prim.a);
+        GpuVec3 pvec = v3Cross(rayDir, B);
+        GpuReal det = v3Dot(A, pvec);
+        if (g_abs(det) < GPU_EPS) return false;
+        GpuReal invDet = (GpuReal)1.0 / det;
+        GpuVec3 W = v3Sub(rayStart, prim.a);
+        GpuReal u = v3Dot(W, pvec) * invDet;
+        if (u < (GpuReal)0.0 || u > (GpuReal)1.0) return false;
+        GpuVec3 qvec = v3Cross(W, A);
+        GpuReal v = v3Dot(rayDir, qvec) * invDet;
+        if (v < (GpuReal)0.0 || u + v > (GpuReal)1.0) return false;
+        GpuReal t = v3Dot(B, qvec) * invDet;
+        if (t <= GPU_T_EPS || t > maxT) return false;
+        tOut = t;
+        return true;
+    } else if (prim.type == GPU_PRIM_SPHERE) {
+        return intersectSphereDistanceR2(prim.a, prim.b.x * prim.b.x, rayStart, rayDir, maxT, tOut);
+    } else if (prim.type == GPU_PRIM_CONVEX_POLYGON) {
+        if (prim.vertCount < 3 || scene.polyVerts3D == nullptr) return false;
+        GpuVec3 N = prim.normal;
+        GpuReal NdotD = v3Dot(N, rayDir);
+        if (g_abs(NdotD) < GPU_EPS) return false;
+        GpuVec3 v0 = scene.polyVerts3D[prim.vertOffset];
+        GpuReal t = (v3Dot(N, v0) - v3Dot(N, rayStart)) / NdotD;
+        if (t <= GPU_T_EPS || t > maxT) return false;
+        GpuVec3 P = v3Add(rayStart, v3Mul(t, rayDir));
+        const int vCount = prim.vertCount;
+#pragma unroll 1
+        for (int i = 0; i < vCount; i++) {
+            GpuVec3 p1 = scene.polyVerts3D[prim.vertOffset + i];
+            GpuVec3 p2 = scene.polyVerts3D[prim.vertOffset + ((i + 1 == vCount) ? 0 : i + 1)];
+            GpuVec3 E = v3Sub(P, p1);
+            GpuVec3 E1 = v3Sub(p2, p1);
+            if (v3Dot(v3Cross(E1, E), N) < (GpuReal)0.0) return false;
+        }
+        tOut = t;
+        return true;
+    } else {
+        return intersectPolygonPrim(scene.polyVerts2D, prim, rayStart, rayDir, maxT, tOut);
+    }
+}
+
+__device__ __forceinline__ void intersectObjectBlasOld(const GpuSceneView &scene, int objIdx,
+                                                       GpuVec3 rayStart, GpuVec3 rayDir,
+                                                       GpuVec3 invDir, GpuReal &bestT,
+                                                       int &bestPrimIdx) {
+    int root = scene.objects[objIdx].blasRoot;
+    if (root < 0) return;
+
+    int stack[32];
+    int sp = 0;
+    stack[sp++] = root;
+
+    while (sp > 0) {
+        const GpuBvhNode node = scene.blasNodes[stack[--sp]];
+        GpuReal nodeTmin;
+        if (!intersectAABB6(node.bmin.x, node.bmin.y, node.bmin.z, node.bmax.x, node.bmax.y,
+                            node.bmax.z, rayStart, invDir, bestT, nodeTmin)) {
+            continue;
+        }
+
+        if (node.primCount > 0) {
+#pragma unroll 1
+            for (int i = 0; i < node.primCount; i++) {
+                int pid = node.primOffset + i;
+                GpuReal t;
+                if (intersectPrimOld(scene, scene.prims[pid], rayStart, rayDir, bestT, t)) {
+                    if (t <= bestT) {
+                        bestT = t;
+                        bestPrimIdx = pid;
+                    }
+                }
+            }
+        } else {
+            GpuReal tL, tR;
+            const GpuBvhNode nL = scene.blasNodes[node.left];
+            const GpuBvhNode nR = scene.blasNodes[node.right];
+            bool hitL = intersectAABB6(nL.bmin.x, nL.bmin.y, nL.bmin.z, nL.bmax.x, nL.bmax.y,
+                                       nL.bmax.z, rayStart, invDir, bestT, tL);
+            bool hitR = intersectAABB6(nR.bmin.x, nR.bmin.y, nR.bmin.z, nR.bmax.x, nR.bmax.y,
+                                       nR.bmax.z, rayStart, invDir, bestT, tR);
+            if (hitL && hitR && sp + 2 <= 32) {
+                if (tL < tR) {
+                    stack[sp++] = node.right;
+                    stack[sp++] = node.left;
+                } else {
+                    stack[sp++] = node.left;
+                    stack[sp++] = node.right;
+                }
+            } else if (hitL && sp < 32) {
+                stack[sp++] = node.left;
+            } else if (hitR && sp < 32) {
+                stack[sp++] = node.right;
+            }
+        }
+    }
+}
+
+__device__ __forceinline__ int traverseSceneOld(const GpuSceneView &scene, GpuVec3 rayStart,
+                                                GpuVec3 rayDir, GpuVec3 invDir, GpuReal &bestT) {
+    int bestPrimIdx = -1;
+    if (scene.tlasRoot < 0) return -1;
+
+    int stack[32];
+    int sp = 0;
+    stack[sp++] = scene.tlasRoot;
+
+    while (sp > 0) {
+        const GpuBvhNode node = scene.tlasNodes[stack[--sp]];
+        GpuReal nodeTmin;
+        if (!intersectAABB6(node.bmin.x, node.bmin.y, node.bmin.z, node.bmax.x, node.bmax.y,
+                            node.bmax.z, rayStart, invDir, bestT, nodeTmin)) {
+            continue;
+        }
+
+        if (node.primCount > 0) {
+#pragma unroll 1
+            for (int i = 0; i < node.primCount; i++) {
+                int objIdx = scene.tlasObjIndices[node.primOffset + i];
+                intersectObjectBlasOld(scene, objIdx, rayStart, rayDir, invDir, bestT, bestPrimIdx);
+            }
+        } else {
+            GpuReal tL, tR;
+            const GpuBvhNode nL = scene.tlasNodes[node.left];
+            const GpuBvhNode nR = scene.tlasNodes[node.right];
+            bool hitL = intersectAABB6(nL.bmin.x, nL.bmin.y, nL.bmin.z, nL.bmax.x, nL.bmax.y,
+                                       nL.bmax.z, rayStart, invDir, bestT, tL);
+            bool hitR = intersectAABB6(nR.bmin.x, nR.bmin.y, nR.bmin.z, nR.bmax.x, nR.bmax.y,
+                                       nR.bmax.z, rayStart, invDir, bestT, tR);
+            if (hitL && hitR && sp + 2 <= 32) {
+                if (tL < tR) {
+                    stack[sp++] = node.right;
+                    stack[sp++] = node.left;
+                } else {
+                    stack[sp++] = node.left;
+                    stack[sp++] = node.right;
+                }
+            } else if (hitL && sp < 32) {
+                stack[sp++] = node.left;
+            } else if (hitR && sp < 32) {
+                stack[sp++] = node.right;
+            }
+        }
+    }
+    return bestPrimIdx;
+}
+
+__device__ __forceinline__ bool anyHitObjectBlasOld(const GpuSceneView &scene, int objIdx,
+                                                    GpuVec3 rayStart, GpuVec3 rayDir,
+                                                    GpuVec3 invDir, GpuReal maxT) {
+    int root = scene.objects[objIdx].blasRoot;
+    if (root < 0) return false;
+
+    int stack[32];
+    int sp = 0;
+    stack[sp++] = root;
+    bool hit = false;
+
+    while (sp > 0) {
+        const GpuBvhNode node = scene.blasNodes[stack[--sp]];
+        GpuReal nodeTmin;
+        if (!intersectAABB6(node.bmin.x, node.bmin.y, node.bmin.z, node.bmax.x, node.bmax.y,
+                            node.bmax.z, rayStart, invDir, maxT, nodeTmin)) {
+            continue;
+        }
+
+        if (node.primCount > 0) {
+#pragma unroll 1
+            for (int i = 0; i < node.primCount; i++) {
+                GpuReal t;
+                if (intersectPrimOld(scene, scene.prims[node.primOffset + i], rayStart, rayDir,
+                                     maxT, t)) {
+                    hit = true;
+                    break;
+                }
+            }
+            if (hit) break;
+        } else if (sp + 2 <= 32) {
+            stack[sp++] = node.left;
+            stack[sp++] = node.right;
+        }
+    }
+    return hit;
+}
+
+__device__ __forceinline__ bool anyHitSceneOld(const GpuSceneView &scene, GpuVec3 rayStart,
+                                               GpuVec3 rayDir, GpuVec3 invDir, GpuReal maxT) {
+    if (scene.tlasRoot < 0) return false;
+
+    int stack[32];
+    int sp = 0;
+    stack[sp++] = scene.tlasRoot;
+    bool occluded = false;
+
+    while (sp > 0) {
+        const GpuBvhNode node = scene.tlasNodes[stack[--sp]];
+        GpuReal nodeTmin;
+        if (!intersectAABB6(node.bmin.x, node.bmin.y, node.bmin.z, node.bmax.x, node.bmax.y,
+                            node.bmax.z, rayStart, invDir, maxT, nodeTmin)) {
+            continue;
+        }
+
+        if (node.primCount > 0) {
+#pragma unroll 1
+            for (int i = 0; i < node.primCount; i++) {
+                int objIdx = scene.tlasObjIndices[node.primOffset + i];
+                if (anyHitObjectBlasOld(scene, objIdx, rayStart, rayDir, invDir, maxT)) {
+                    occluded = true;
+                    break;
+                }
+            }
+            if (occluded) break;
+        } else if (sp + 2 <= 32) {
+            stack[sp++] = node.left;
+            stack[sp++] = node.right;
+        }
+    }
+    return occluded;
+}
+
+#else
 
 template <bool HasPolygons>
 __device__ __forceinline__ bool intersectPrimDist(const GpuVec2 *__restrict__ polyVerts2D,
@@ -482,6 +900,8 @@ __device__ __forceinline__ bool traverseBvhAnyHit(const GpuBvhNode *__restrict__
     }
     return false;
 }
+
+#endif
 
 /* ==================== BSDF / NEE / Phase Math ==================== */
 
@@ -738,7 +1158,7 @@ __device__ __forceinline__ PreparedShadow prepareNEE(const GpuSceneView &scene, 
     int lightIdx = (int)rng.nextInt((uint32_t)nLights);
     if (lightIdx < 0 || lightIdx >= nLights) return out;
     const GpuLightSource src = scene.lights[lightIdx];
-    GpuReal lightIntensity = evalRealLut(scene.realLuts, src.lutOffset, wavelength);
+    GpuReal lightIntensity = evalLightIntensity(scene, lightIdx, nLights, wavelength);
 
     GpuReal u = rng.nextReal();
     GpuReal rv = rng.nextReal();
@@ -925,9 +1345,13 @@ __global__ LB_ISCT void intersectClosestKernel(GpuSceneView scene, int activeCou
     GpuVec3 invDir = safeInvDir(rayDir);
 
     GpuReal bestT = GPU_INF;
+#ifdef ABLATION_OLD_BVH
+    int bestPrimIdx = traverseSceneOld(scene, rayStart, rayDir, invDir, bestT);
+#else
     int bestPrimIdx = traverseBvhClosest<HasPolygons>(
         scene.bvhNodes, scene.prims, scene.polyVerts2D, scene.bvhRoot, rayStart, rayDir, invDir,
         bestT);
+#endif
 
     // Intersect light spheres; keep light hit if lightDist <= objDist
     int bestLightIdx = -1;
@@ -953,7 +1377,11 @@ __global__ LB_ISCT void intersectClosestKernel(GpuSceneView scene, int activeCou
         GpuVec3 n;
         if (prim.type == GPU_PRIM_SPHERE) {
             GpuVec3 p = v3Add(rayStart, v3Mul(bestT, rayDir));
+#ifdef ABLATION_OLD_BVH
+            n = v3Unit(v3Sub(p, prim.a));
+#else
             n = v3Mul(prim.b.z, v3Sub(p, prim.a)); // precomputed 1 / radius
+#endif
         } else {
             n = prim.normal;
         }
@@ -1219,7 +1647,9 @@ __global__ LB_SSS void sampleSssKernel(GpuSceneView scene, int maxDepth, int sss
     GpuReal sigmaA = ((GpuReal)4.0 * GPU_PI * ctx.iorImag / wavelength) * (GpuReal)1e5;
     GpuReal sigmaT = sigmaA + sigmaS;
     GpuReal albedo = (sigmaT > GPU_EPS) ? (sigmaS / sigmaT) : (GpuReal)1.0;
+#ifndef ABLATION_OLD_BVH
     int blasRoot = scene.objects[ctx.objIdx].sssBlasRoot;
+#endif
 
     bool exited = false;
     bool dead = false;
@@ -1236,9 +1666,14 @@ __global__ LB_SSS void sampleSssKernel(GpuSceneView scene, int maxDepth, int sss
 
         GpuReal bestT = GPU_INF;
         GpuVec3 invDir = safeInvDir(rayDir);
+#ifdef ABLATION_OLD_BVH
+        int hitPrim = -1;
+        intersectObjectBlasOld(scene, ctx.objIdx, rayStart, rayDir, invDir, bestT, hitPrim);
+#else
         int hitPrim = traverseBvhClosest<HasPolygons>(
             scene.sssBvhNodes, scene.sssPrims, scene.polyVerts2D, blasRoot, rayStart, rayDir,
             invDir, bestT);
+#endif
         GpuReal boundaryDistance = (hitPrim >= 0) ? bestT : GPU_INF;
 
         GpuReal xi = g_max(GPU_EPS, rng.nextReal());
@@ -1317,8 +1752,12 @@ __global__ LB_SHADOW void intersectShadowKernel(GpuSceneView scene, int shadowCo
     int dstOrNegPixel = tm.y;
 
     GpuVec3 invDir = safeInvDir(rayDir);
+#ifdef ABLATION_OLD_BVH
+    bool occluded = anyHitSceneOld(scene, rayStart, rayDir, invDir, maxT);
+#else
     bool occluded = traverseBvhAnyHit<HasPolygons>(scene.bvhNodes, scene.prims, scene.polyVerts2D,
                                                    scene.bvhRoot, rayStart, rayDir, invDir, maxT);
+#endif
 
     if (!occluded && nLights > 0 && scene.lights != nullptr) {
 #pragma unroll 1

@@ -72,6 +72,230 @@ struct PrimEntry {
     GpuVec3 centroid;
 };
 
+#ifdef ABLATION_OLD_BVH
+
+static Aabb computePrimAabbOld(const GpuPrim &prim, const std::vector<GpuVec3> &verts3D,
+                               const std::vector<GpuVec2> &verts2D) {
+    Aabb box = Aabb::empty();
+    if (prim.type == GPU_PRIM_TRIANGLE) {
+        box.expand(prim.a);
+        box.expand(prim.b);
+        box.expand(prim.c);
+    } else if (prim.type == GPU_PRIM_SPHERE) {
+        GpuReal r = prim.b.x;
+        box.expand(GpuVec3{prim.a.x - r, prim.a.y - r, prim.a.z - r});
+        box.expand(GpuVec3{prim.a.x + r, prim.a.y + r, prim.a.z + r});
+    } else if (prim.type == GPU_PRIM_CONVEX_POLYGON) {
+        for (int i = 0; i < prim.vertCount; i++) {
+            box.expand(verts3D[prim.vertOffset + i]);
+        }
+    } else if (prim.type == GPU_PRIM_POLYGON) {
+        for (int i = 0; i < prim.vertCount; i++) {
+            GpuVec2 p2 = verts2D[prim.vertOffset + i];
+            GpuVec3 p = v3Add(prim.a, v3Add(v3Mul(p2.x, prim.b), v3Mul(p2.y, prim.c)));
+            box.expand(p);
+        }
+    }
+    GpuVec3 ext = v3Sub(box.bmax, box.bmin);
+    GpuReal maxExt = g_max(ext.x, g_max(ext.y, ext.z));
+    box.pad(g_max((GpuReal)1e-3, maxExt * (GpuReal)1e-4));
+    return box;
+}
+
+template <typename ElemT>
+static int buildBvhRecursiveOld(std::vector<ElemT> &elems, int start, int end, int depth,
+                                std::vector<GpuBvhNode> &nodes) {
+    int nodeIdx = (int)nodes.size();
+    nodes.push_back(GpuBvhNode{});
+
+    Aabb bounds = Aabb::empty();
+    Aabb centBounds = Aabb::empty();
+    for (int i = start; i < end; i++) {
+        bounds.expand(elems[i].box);
+        centBounds.expand(elems[i].centroid);
+    }
+
+    int count = end - start;
+    if (count <= 2 || depth >= 28) {
+        nodes[nodeIdx] = GpuBvhNode{bounds.bmin, bounds.bmax, -1, -1, start, count};
+        return nodeIdx;
+    }
+
+    GpuVec3 cExt = v3Sub(centBounds.bmax, centBounds.bmin);
+    int axis = 0;
+    if (cExt.y > cExt.x) axis = 1;
+    if (cExt.z > (axis == 0 ? cExt.x : cExt.y)) axis = 2;
+
+    auto getCoord = [axis](const GpuVec3 &v) -> GpuReal {
+        return axis == 0 ? v.x : (axis == 1 ? v.y : v.z);
+    };
+
+    GpuReal cMin = getCoord(centBounds.bmin);
+    GpuReal cMax = getCoord(centBounds.bmax);
+    int mid = start + count / 2;
+
+    if (cMax - cMin <= (GpuReal)1e-6) {
+        if (count <= 4) {
+            nodes[nodeIdx] = GpuBvhNode{bounds.bmin, bounds.bmax, -1, -1, start, count};
+            return nodeIdx;
+        }
+    } else {
+        static constexpr int BINS = 12;
+        struct Bin {
+            Aabb box = Aabb::empty();
+            int count = 0;
+        };
+        Bin bins[BINS];
+        GpuReal scale = (GpuReal)BINS / (cMax - cMin);
+
+        for (int i = start; i < end; i++) {
+            int b = (int)((getCoord(elems[i].centroid) - cMin) * scale);
+            if (b < 0) b = 0;
+            if (b >= BINS) b = BINS - 1;
+            bins[b].count++;
+            bins[b].box.expand(elems[i].box);
+        }
+
+        Aabb leftBox[BINS - 1], rightBox[BINS - 1];
+        int leftCount[BINS - 1], rightCount[BINS - 1];
+
+        Aabb curL = Aabb::empty();
+        int cntL = 0;
+        for (int i = 0; i < BINS - 1; i++) {
+            if (bins[i].count > 0) curL.expand(bins[i].box);
+            cntL += bins[i].count;
+            leftBox[i] = curL;
+            leftCount[i] = cntL;
+        }
+
+        Aabb curR = Aabb::empty();
+        int cntR = 0;
+        for (int i = BINS - 1; i > 0; i--) {
+            if (bins[i].count > 0) curR.expand(bins[i].box);
+            cntR += bins[i].count;
+            rightBox[i - 1] = curR;
+            rightCount[i - 1] = cntR;
+        }
+
+        GpuReal bestCost = GPU_INF;
+        int bestSplit = -1;
+        for (int i = 0; i < BINS - 1; i++) {
+            if (leftCount[i] == 0 || rightCount[i] == 0) continue;
+            GpuReal cost = (GpuReal)leftCount[i] * leftBox[i].surfaceArea() +
+                           (GpuReal)rightCount[i] * rightBox[i].surfaceArea();
+            if (cost < bestCost) {
+                bestCost = cost;
+                bestSplit = i;
+            }
+        }
+
+        if (bestSplit >= 0) {
+            GpuReal splitPos = cMin + ((GpuReal)(bestSplit + 1)) / scale;
+            auto it = std::partition(elems.begin() + start, elems.begin() + end,
+                                     [&](const ElemT &e) { return getCoord(e.centroid) < splitPos; });
+            int splitIdx = (int)(it - elems.begin());
+            if (splitIdx > start && splitIdx < end) {
+                mid = splitIdx;
+            } else {
+                std::nth_element(elems.begin() + start, elems.begin() + mid, elems.begin() + end,
+                                 [&](const ElemT &a, const ElemT &b) {
+                                     return getCoord(a.centroid) < getCoord(b.centroid);
+                                 });
+            }
+        } else {
+            std::nth_element(elems.begin() + start, elems.begin() + mid, elems.begin() + end,
+                             [&](const ElemT &a, const ElemT &b) {
+                                 return getCoord(a.centroid) < getCoord(b.centroid);
+                             });
+        }
+    }
+
+    int leftChild = buildBvhRecursiveOld(elems, start, mid, depth + 1, nodes);
+    int rightChild = buildBvhRecursiveOld(elems, mid, end, depth + 1, nodes);
+    nodes[nodeIdx] = GpuBvhNode{bounds.bmin, bounds.bmax, leftChild, rightChild, 0, 0};
+    return nodeIdx;
+}
+
+static void flattenShapeOld(const Shape *shape, int objIdx, std::vector<PrimEntry> &prims,
+                            std::vector<GpuVec3> &verts3D, std::vector<GpuVec2> &verts2D) {
+    PtShapeKind kind = ptGetShapeKind(shape);
+    if (kind == PT_SHAPE_TRIANGLE) {
+        Point p1, p2, p3;
+        Vector normal;
+        ptGetTriangleData(shape, &p1, &p2, &p3, &normal);
+        GpuPrim gp{};
+        gp.type = GPU_PRIM_TRIANGLE;
+        gp.objIdx = objIdx;
+        gp.a = toG3(p1);
+        gp.b = toG3(p2);
+        gp.c = toG3(p3);
+        gp.normal = toG3(normal);
+        Aabb box = computePrimAabbOld(gp, verts3D, verts2D);
+        prims.push_back(PrimEntry{gp, box, box.centroid()});
+    } else if (kind == PT_SHAPE_SPHERE) {
+        Point center;
+        Real radius;
+        ptGetSphereData(shape, &center, &radius);
+        GpuPrim gp{};
+        gp.type = GPU_PRIM_SPHERE;
+        gp.objIdx = objIdx;
+        gp.a = toG3(center);
+        gp.b = GpuVec3{(GpuReal)radius, 0, 0};
+        Aabb box = computePrimAabbOld(gp, verts3D, verts2D);
+        prims.push_back(PrimEntry{gp, box, box.centroid()});
+    } else if (kind == PT_SHAPE_CONVEX_POLYGON) {
+        const Point *verts = nullptr;
+        int count = 0;
+        Vector normal;
+        ptGetConvexPolygonData(shape, &verts, &count, &normal);
+        int offset = (int)verts3D.size();
+        for (int i = 0; i < count; i++) {
+            verts3D.push_back(toG3(verts[i]));
+        }
+        GpuPrim gp{};
+        gp.type = GPU_PRIM_CONVEX_POLYGON;
+        gp.objIdx = objIdx;
+        gp.normal = toG3(normal);
+        gp.vertOffset = offset;
+        gp.vertCount = count;
+        Aabb box = computePrimAabbOld(gp, verts3D, verts2D);
+        prims.push_back(PrimEntry{gp, box, box.centroid()});
+    } else if (kind == PT_SHAPE_POLYGON) {
+        const Real *v2d = nullptr;
+        int count = 0;
+        Point p0;
+        Vector normal, axisI, axisJ;
+        ptGetPolygonData(shape, &v2d, &count, &p0, &normal, &axisI, &axisJ);
+        int offset = (int)verts2D.size();
+        for (int i = 0; i < count; i++) {
+            verts2D.push_back(GpuVec2{(GpuReal)v2d[2 * i], (GpuReal)v2d[2 * i + 1]});
+        }
+        GpuPrim gp{};
+        gp.type = GPU_PRIM_POLYGON;
+        gp.objIdx = objIdx;
+        gp.a = toG3(p0);
+        gp.b = toG3(axisI);
+        gp.c = toG3(axisJ);
+        gp.normal = toG3(normal);
+        gp.vertOffset = offset;
+        gp.vertCount = count;
+        Aabb box = computePrimAabbOld(gp, verts3D, verts2D);
+        prims.push_back(PrimEntry{gp, box, box.centroid()});
+    } else if (kind == PT_SHAPE_GROUP) {
+        Shape *const *elements = nullptr;
+        int count = 0;
+        ptGetGroupData(shape, &elements, &count);
+        for (int i = 0; i < count; i++) {
+            flattenShapeOld(elements[i], objIdx, prims, verts3D, verts2D);
+        }
+    } else {
+        fprintf(stderr, "Unsupported shape kind in GPU scene upload\n");
+        exit(1);
+    }
+}
+
+#else
+
 static inline GpuReal vecCoord(const GpuVec3 &v, int axis) {
     return axis == 0 ? v.x : (axis == 1 ? v.y : v.z);
 }
@@ -117,7 +341,6 @@ static void buildBvhRange(std::vector<PrimEntry> &elems, int start, int end, int
         return;
     }
 
-    // 3-axis binned SAH evaluation
     static constexpr int BINS = 12;
     struct Bin {
         Aabb box = Aabb::empty();
@@ -183,7 +406,6 @@ static void buildBvhRange(std::vector<PrimEntry> &elems, int start, int end, int
             outCount = count;
             return;
         }
-        // Fallback midpoint split when centroids coincide
     } else {
         auto it = std::partition(elems.begin() + start, elems.begin() + end,
                                  [&](const PrimEntry &e) {
@@ -243,7 +465,6 @@ static int buildBvhRoot(std::vector<PrimEntry> &elems, int start, int end,
     buildBvhRange(elems, start, end, 0, nodes, rootBox, rootIdx, rootCnt);
 
     if (rootCnt > 0) {
-        // Wrap single-leaf BVH in one root node with empty right child
         int nodeIdx = (int)nodes.size();
         GpuBvhNode node{};
         node.lMinX = rootBox.bmin.x;
@@ -282,8 +503,8 @@ static void flattenShape(const Shape *shape, int objIdx, std::vector<PrimEntry> 
         gp.type = GPU_PRIM_TRIANGLE;
         gp.objIdx = objIdx;
         gp.a = v0;
-        gp.b = v3Sub(v1, v0); // precomputed edge e1
-        gp.c = v3Sub(v2, v0); // precomputed edge e2
+        gp.b = v3Sub(v1, v0);
+        gp.c = v3Sub(v2, v0);
         gp.normal = toG3(normal);
         Aabb box = computePrimAabb(gp, verts2D);
         prims.push_back(PrimEntry{gp, box, box.centroid()});
@@ -301,7 +522,6 @@ static void flattenShape(const Shape *shape, int objIdx, std::vector<PrimEntry> 
         Aabb box = computePrimAabb(gp, verts2D);
         prims.push_back(PrimEntry{gp, box, box.centroid()});
     } else if (kind == PT_SHAPE_CONVEX_POLYGON) {
-        // Fan-triangulate convex polygons on the host into GPU_PRIM_TRIANGLE
         const Point *verts = nullptr;
         int count = 0;
         Vector normal;
@@ -356,6 +576,8 @@ static void flattenShape(const Shape *shape, int objIdx, std::vector<PrimEntry> 
     }
 }
 
+#endif
+
 template <typename T>
 static void *uploadVector(const std::vector<T> &vec) {
     if (vec.empty()) return nullptr;
@@ -364,6 +586,15 @@ static void *uploadVector(const std::vector<T> &vec) {
     CUDA_CHECK(cudaMemcpy(d_ptr, vec.data(), vec.size() * sizeof(T), cudaMemcpyHostToDevice));
     return d_ptr;
 }
+
+#ifdef ABLATION_NO_LUT
+static void convertComplexArray(const Complex *src, int count, std::vector<GpuComplex> &dst) {
+    dst.resize(count);
+    for (int i = 0; i < count; i++) {
+        dst[i] = GpuComplex{(GpuReal)src[i].R, (GpuReal)src[i].I};
+    }
+}
+#endif
 
 GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera) {
     GpuScene *scene = new GpuScene{};
@@ -378,11 +609,15 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
     scene->view.cam = GpuCamera{(GpuReal)cw, (GpuReal)ch, (GpuReal)sx, (GpuReal)ex,
                                 (GpuReal)sy, (GpuReal)ey, (GpuReal)cz, toG3(cstart)};
 
-    // 2. Textures & Interfaces deduplication + unified spectral LUT baking
+    // 2. Textures & Interfaces deduplication + LUT baking
     std::vector<GpuTexture> h_textures;
     std::vector<GpuInterface> h_interfaces;
+#ifdef ABLATION_NO_LUT
+    std::vector<GpuReal> h_customLuts;
+#else
     std::vector<GpuComplex> h_complexLuts;
     std::vector<GpuReal> h_realLuts;
+#endif
     std::unordered_map<const Texture *, int> texMap;
     std::unordered_map<const Interface *, int> ifaceMap;
 
@@ -396,6 +631,41 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
         gt.refrLutOffset = -1;
         gt.baseLutOffset = -1;
         gt.sigmaLutOffset = -1;
+
+#ifdef ABLATION_NO_LUT
+        gt.refrKind = (int)ptGetTextureRefrKind(tex);
+        gt.baseKind = (int)ptGetTextureBaseColorKind(tex);
+        gt.sigmaKind = (int)ptGetTextureSigmaSKind(tex);
+        gt.concentration = (GpuReal)ptGetTextureConcentration(tex);
+
+        if (gt.refrKind == PT_REFR_CUSTOM) {
+            gt.refrLutOffset = (int)h_customLuts.size();
+            for (int k = 0; k < GPU_LUT_SAMPLES; k++) {
+                Real lambda = (Real)GPU_LUT_MIN_LAMBDA + (Real)k * (Real)GPU_LUT_STEP;
+                Complex c = ptEvalTextureRefractiveIndex(tex, lambda);
+                h_customLuts.push_back((GpuReal)c.R);
+                h_customLuts.push_back((GpuReal)c.I);
+            }
+        }
+        if ((gt.tags & 0x6U) == 0x4U && !(gt.tags & 0x1U) && gt.baseKind == PT_BASE_CUSTOM) {
+            gt.baseLutOffset = (int)h_customLuts.size();
+            for (int k = 0; k < GPU_LUT_SAMPLES; k++) {
+                Real lambda = (Real)GPU_LUT_MIN_LAMBDA + (Real)k * (Real)GPU_LUT_STEP;
+                h_customLuts.push_back((GpuReal)ptEvalTextureBaseColor(tex, lambda));
+            }
+        }
+        if ((gt.tags & 0x6U) == 0x6U && gt.sigmaKind == PT_SIGMA_CUSTOM) {
+            gt.sigmaLutOffset = (int)h_customLuts.size();
+            for (int k = 0; k < GPU_LUT_SAMPLES; k++) {
+                Real lambda = (Real)GPU_LUT_MIN_LAMBDA + (Real)k * (Real)GPU_LUT_STEP;
+                h_customLuts.push_back((GpuReal)ptEvalTextureSigmaS(tex, lambda));
+            }
+        }
+        if ((gt.tags & 0x6U) == 0x6U && gt.phaseKind == PT_PHASE_CUSTOM) {
+            fprintf(stderr, "Unsupported custom phase function in half-transparent texture\n");
+            exit(1);
+        }
+#else
         gt.constBase = (GpuReal)0.0;
         gt.constSigma = (GpuReal)0.0;
         gt.constRefr = GpuComplex{(GpuReal)1.0, (GpuReal)0.0};
@@ -444,6 +714,7 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
                 exit(1);
             }
         }
+#endif
 
         int idx = (int)h_textures.size();
         h_textures.push_back(gt);
@@ -471,14 +742,60 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
         return idx;
     };
 
-    // 3. Objects, flattened primitives, single-level scene BVH, and SSS-only per-object BLAS
+    // 3. Objects, flattened primitives, and BVH
     int objectCount = daSize(objects);
+    std::vector<GpuVec2> h_verts2D;
+    std::vector<GpuObject> h_objects(objectCount);
+
+#ifdef ABLATION_OLD_BVH
+    std::vector<PrimEntry> h_primEntries;
+    std::vector<GpuVec3> h_verts3D;
+    std::vector<GpuBvhNode> h_blasNodes;
+
+    struct TlasElem {
+        int objIdx;
+        Aabb box;
+        GpuVec3 centroid;
+    };
+    std::vector<TlasElem> tlasElems;
+
+    for (int i = 0; i < objectCount; i++) {
+        const Object *obj = objects[i];
+        int ifaceIdx = addInterface(ptGetObjectInterface(obj));
+        int primStart = (int)h_primEntries.size();
+        flattenShapeOld(ptGetObjectShape(obj), i, h_primEntries, h_verts3D, h_verts2D);
+        int primEnd = (int)h_primEntries.size();
+
+        int blasRoot = -1;
+        if (primEnd > primStart) {
+            blasRoot = buildBvhRecursiveOld(h_primEntries, primStart, primEnd, 0, h_blasNodes);
+            const GpuBvhNode &rootNode = h_blasNodes[blasRoot];
+            Aabb objBox{rootNode.bmin, rootNode.bmax};
+            tlasElems.push_back(TlasElem{i, objBox, objBox.centroid()});
+        }
+        h_objects[i] = GpuObject{blasRoot, ifaceIdx};
+    }
+
+    std::vector<GpuPrim> h_prims(h_primEntries.size());
+    for (size_t i = 0; i < h_primEntries.size(); i++) {
+        h_prims[i] = h_primEntries[i].prim;
+    }
+
+    std::vector<GpuBvhNode> h_tlasNodes;
+    std::vector<int> h_tlasObjIndices;
+    int tlasRoot = -1;
+    if (!tlasElems.empty()) {
+        tlasRoot = buildBvhRecursiveOld(tlasElems, 0, (int)tlasElems.size(), 0, h_tlasNodes);
+        h_tlasObjIndices.resize(tlasElems.size());
+        for (size_t i = 0; i < tlasElems.size(); i++) {
+            h_tlasObjIndices[i] = tlasElems[i].objIdx;
+        }
+    }
+#else
     std::vector<PrimEntry> h_scenePrimEntries;
     std::vector<PrimEntry> h_sssPrimEntries;
-    std::vector<GpuVec2> h_verts2D;
     std::vector<GpuBvhNode> h_bvhNodes;
     std::vector<GpuBvhNode> h_sssBvhNodes;
-    std::vector<GpuObject> h_objects(objectCount);
 
     for (int i = 0; i < objectCount; i++) {
         const Object *obj = objects[i];
@@ -514,8 +831,9 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
     for (size_t i = 0; i < h_sssPrimEntries.size(); i++) {
         h_sssPrims[i] = h_sssPrimEntries[i].prim;
     }
+#endif
 
-    // 4. Light sources + baked spectral LUTs (eliminates FP64 blackbody exp on GPU)
+    // 4. Light sources
     int lightCount = daSize(sources);
     std::vector<GpuLightSource> h_lights(lightCount);
     for (int i = 0; i < lightCount; i++) {
@@ -534,15 +852,42 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
         gl.radius = r;
         gl.radius2 = r * r;
         gl.invArea = (GpuReal)1.0 / ((GpuReal)4.0 * GPU_PI * r * r);
+#ifdef ABLATION_NO_LUT
+        gl.lightKind = (int)ptGetLightKind(src->intensity);
+        gl.lutOffset = -1;
+        if (gl.lightKind == PT_LIGHT_CUSTOM) {
+            gl.lutOffset = (int)h_customLuts.size();
+            for (int k = 0; k < GPU_LUT_SAMPLES; k++) {
+                Real lambda = (Real)GPU_LUT_MIN_LAMBDA + (Real)k * (Real)GPU_LUT_STEP;
+                h_customLuts.push_back((GpuReal)getLightIntensity(src, lambda));
+            }
+        }
+#else
         gl.lutOffset = (int)h_realLuts.size();
         for (int k = 0; k < GPU_LUT_SAMPLES; k++) {
             Real lambda = (Real)GPU_LUT_MIN_LAMBDA + (Real)k * (Real)GPU_LUT_STEP;
             h_realLuts.push_back((GpuReal)getLightIntensity(src, lambda));
         }
+#endif
         h_lights[i] = gl;
     }
 
-    // 5. XYZ color matching table
+    // 5. Static spectral tables (NO_LUT only) & XYZ table
+#ifdef ABLATION_NO_LUT
+    const Complex *agSrc, *auSrc, *cuSrc, *feSrc, *glassSrc, *sapphireSrc;
+    int agCount, auCount, cuCount, feCount, glassCount, sapphireCount;
+    ptGetTextureStaticTables(&agSrc, &agCount, &auSrc, &auCount, &cuSrc, &cuCount, &feSrc,
+                             &feCount, &glassSrc, &glassCount, &sapphireSrc, &sapphireCount);
+
+    std::vector<GpuComplex> h_ag, h_au, h_cu, h_fe, h_glass, h_sapphire;
+    convertComplexArray(agSrc, agCount, h_ag);
+    convertComplexArray(auSrc, auCount, h_au);
+    convertComplexArray(cuSrc, cuCount, h_cu);
+    convertComplexArray(feSrc, feCount, h_fe);
+    convertComplexArray(glassSrc, glassCount, h_glass);
+    convertComplexArray(sapphireSrc, sapphireCount, h_sapphire);
+#endif
+
     int xyzCount = 0;
     const ColorXYZ *xyzSrc = ptGetWavelengthToXYZTable(&xyzCount);
     std::vector<GpuColorXYZ> h_xyz(xyzCount);
@@ -552,28 +897,50 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
 
     // 6. Upload buffers to device
     scene->d_prims = uploadVector(h_prims);
+#ifdef ABLATION_OLD_BVH
+    scene->d_blasNodes = uploadVector(h_blasNodes);
+    scene->d_tlasNodes = uploadVector(h_tlasNodes);
+    scene->d_tlasObjIndices = uploadVector(h_tlasObjIndices);
+    scene->d_polyVerts3D = uploadVector(h_verts3D);
+#else
     scene->d_bvhNodes = uploadVector(h_bvhNodes);
     scene->d_sssPrims = uploadVector(h_sssPrims);
     scene->d_sssBvhNodes = uploadVector(h_sssBvhNodes);
+#endif
     scene->d_objects = uploadVector(h_objects);
     scene->d_interfaces = uploadVector(h_interfaces);
     scene->d_textures = uploadVector(h_textures);
     scene->d_lights = uploadVector(h_lights);
-    // 32 identical per-lane copies (128B = 1 cache line) so each warp lane can
-    // load lightCount from a distinct volatile address into a per-thread R register,
-    // defending against the CUDA 12.6 ptxas sm_90 UR bug across divergent loops.
     std::vector<int> h_lightCount(32, lightCount);
     scene->d_lightCount = uploadVector(h_lightCount);
     scene->d_polyVerts2D = uploadVector(h_verts2D);
+#ifdef ABLATION_NO_LUT
+    scene->d_customLuts = uploadVector(h_customLuts);
+    scene->d_agEta = uploadVector(h_ag);
+    scene->d_auEta = uploadVector(h_au);
+    scene->d_cuEta = uploadVector(h_cu);
+    scene->d_feEta = uploadVector(h_fe);
+    scene->d_glassEta = uploadVector(h_glass);
+    scene->d_sapphireEC = uploadVector(h_sapphire);
+#else
     scene->d_complexLuts = uploadVector(h_complexLuts);
     scene->d_realLuts = uploadVector(h_realLuts);
+#endif
     scene->d_xyzTable = uploadVector(h_xyz);
 
     scene->view.prims = (const GpuPrim *)scene->d_prims;
+#ifdef ABLATION_OLD_BVH
+    scene->view.blasNodes = (const GpuBvhNode *)scene->d_blasNodes;
+    scene->view.tlasNodes = (const GpuBvhNode *)scene->d_tlasNodes;
+    scene->view.tlasObjIndices = (const int *)scene->d_tlasObjIndices;
+    scene->view.tlasRoot = tlasRoot;
+    scene->view.polyVerts3D = (const GpuVec3 *)scene->d_polyVerts3D;
+#else
     scene->view.bvhNodes = (const GpuBvhNode *)scene->d_bvhNodes;
     scene->view.bvhRoot = bvhRoot;
     scene->view.sssPrims = (const GpuPrim *)scene->d_sssPrims;
     scene->view.sssBvhNodes = (const GpuBvhNode *)scene->d_sssBvhNodes;
+#endif
     scene->view.objects = (const GpuObject *)scene->d_objects;
     scene->view.objectCount = objectCount;
     scene->view.interfaces = (const GpuInterface *)scene->d_interfaces;
@@ -583,8 +950,24 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
     scene->view.lightCountPtr = (const int *)scene->d_lightCount;
     scene->view.polyVerts2D = (const GpuVec2 *)scene->d_polyVerts2D;
     scene->view.hasPolygons = !h_verts2D.empty();
+#ifdef ABLATION_NO_LUT
+    scene->view.customLuts = (const GpuReal *)scene->d_customLuts;
+    scene->view.agEta = (const GpuComplex *)scene->d_agEta;
+    scene->view.auEta = (const GpuComplex *)scene->d_auEta;
+    scene->view.cuEta = (const GpuComplex *)scene->d_cuEta;
+    scene->view.feEta = (const GpuComplex *)scene->d_feEta;
+    scene->view.glassEta = (const GpuComplex *)scene->d_glassEta;
+    scene->view.sapphireEC = (const GpuComplex *)scene->d_sapphireEC;
+    scene->view.agCount = agCount;
+    scene->view.auCount = auCount;
+    scene->view.cuCount = cuCount;
+    scene->view.feCount = feCount;
+    scene->view.glassCount = glassCount;
+    scene->view.sapphireCount = sapphireCount;
+#else
     scene->view.complexLuts = (const GpuComplex *)scene->d_complexLuts;
     scene->view.realLuts = (const GpuReal *)scene->d_realLuts;
+#endif
     scene->view.xyzTable = (const GpuColorXYZ *)scene->d_xyzTable;
     scene->view.xyzCount = xyzCount;
 
@@ -594,17 +977,34 @@ GpuScene *gpuUploadScene(Object **objects, LightSource **sources, Camera *camera
 void gpuFreeScene(GpuScene *scene) {
     if (!scene) return;
     cudaFree(scene->d_prims);
+#ifdef ABLATION_OLD_BVH
+    cudaFree(scene->d_blasNodes);
+    cudaFree(scene->d_tlasNodes);
+    cudaFree(scene->d_tlasObjIndices);
+    cudaFree(scene->d_polyVerts3D);
+#else
     cudaFree(scene->d_bvhNodes);
     cudaFree(scene->d_sssPrims);
     cudaFree(scene->d_sssBvhNodes);
+#endif
     cudaFree(scene->d_objects);
     cudaFree(scene->d_interfaces);
     cudaFree(scene->d_textures);
     cudaFree(scene->d_lights);
     cudaFree(scene->d_lightCount);
     cudaFree(scene->d_polyVerts2D);
+#ifdef ABLATION_NO_LUT
+    cudaFree(scene->d_customLuts);
+    cudaFree(scene->d_agEta);
+    cudaFree(scene->d_auEta);
+    cudaFree(scene->d_cuEta);
+    cudaFree(scene->d_feEta);
+    cudaFree(scene->d_glassEta);
+    cudaFree(scene->d_sapphireEC);
+#else
     cudaFree(scene->d_complexLuts);
     cudaFree(scene->d_realLuts);
+#endif
     cudaFree(scene->d_xyzTable);
     delete scene;
 }

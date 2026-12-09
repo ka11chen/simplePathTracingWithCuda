@@ -119,6 +119,27 @@ __device__ __forceinline__ int loadPinnedLightCount(const GpuSceneView &scene) {
                : scene.lightCount;
 }
 
+#if defined(ABLATION_OLD_BVH) || defined(ABLATION_NO_LUT)
+template <typename T>
+__device__ __forceinline__ const T *pinPtr(const T *ptr, int pinZero) {
+    return (ptr != nullptr) ? (ptr + pinZero) : nullptr;
+}
+
+__device__ __forceinline__ void pinAblationTraversalScene(GpuSceneView &scene, int nLights) {
+    const int pinZero = nLights - scene.lightCount;
+    scene.lights = pinPtr(scene.lights, pinZero);
+    scene.prims = pinPtr(scene.prims, pinZero);
+    scene.objects = pinPtr(scene.objects, pinZero);
+#ifdef ABLATION_OLD_BVH
+    scene.blasNodes = pinPtr(scene.blasNodes, pinZero);
+    scene.tlasNodes = pinPtr(scene.tlasNodes, pinZero);
+    scene.tlasObjIndices = pinPtr(scene.tlasObjIndices, pinZero);
+    scene.tlasRoot += pinZero;
+    scene.polyVerts3D = pinPtr(scene.polyVerts3D, pinZero);
+#endif
+}
+#endif
+
 __device__ __forceinline__ bool texIsMetallic(uint32_t tags) { return (tags & TEX_METALLIC) != 0; }
 __device__ __forceinline__ bool texIsTransparent(uint32_t tags) {
     return (tags & TEX_FULLY_TRANSPARENT) != 0;
@@ -1335,6 +1356,9 @@ __global__ LB_ISCT void intersectClosestKernel(GpuSceneView scene, int activeCou
                                                const GpuReal4 *__restrict__ dirThru,
                                                WaveHitBuf hits) {
     const int nLights = loadPinnedLightCount(scene);
+#if defined(ABLATION_OLD_BVH) || defined(ABLATION_NO_LUT)
+    pinAblationTraversalScene(scene, nLights);
+#endif
     int idx = (int)(blockIdx.x * blockDim.x + threadIdx.x);
     if (idx >= activeCount) return;
 
@@ -1400,6 +1424,11 @@ __global__ LB_SHADE void shadeKernel(GpuSceneView scene, int maxDepth, int activ
                                      double *accumX, double *accumY, double *accumZ,
                                      unsigned long long *counts) {
     const int nLights = loadPinnedLightCount(scene);
+#ifdef ABLATION_NO_LUT
+    const int pinZero = nLights - scene.lightCount;
+    scene.lights = pinPtr(scene.lights, pinZero);
+    scene.customLuts = pinPtr(scene.customLuts, pinZero);
+#endif
     int idx = (int)(blockIdx.x * blockDim.x + threadIdx.x);
     if (idx >= activeCount) return;
 
@@ -1625,6 +1654,9 @@ __global__ LB_SSS void sampleSssKernel(GpuSceneView scene, int maxDepth, int sss
                                        int *d_shadowCount, int *d_nextSssCount, double *accumX,
                                        double *accumY, double *accumZ, unsigned long long *counts) {
     const int nLights = loadPinnedLightCount(scene);
+#if defined(ABLATION_OLD_BVH) || defined(ABLATION_NO_LUT)
+    pinAblationTraversalScene(scene, nLights);
+#endif
     int tid = (int)(blockIdx.x * blockDim.x + threadIdx.x);
     if (tid >= sssCount) return;
 
@@ -1738,6 +1770,9 @@ __global__ LB_SHADOW void intersectShadowKernel(GpuSceneView scene, int shadowCo
                                                 double *accumY, double *accumZ,
                                                 unsigned long long *counts) {
     const int nLights = loadPinnedLightCount(scene);
+#if defined(ABLATION_OLD_BVH) || defined(ABLATION_NO_LUT)
+    pinAblationTraversalScene(scene, nLights);
+#endif
     int idx = (int)(blockIdx.x * blockDim.x + threadIdx.x);
     if (idx >= shadowCount) return;
 
@@ -1861,12 +1896,20 @@ static void freeWavePool(WavePathPool &p) {
 
 void gpuInitDevice(void) {
     CUDA_CHECK(cudaFree(0));
+#if defined(ABLATION_OLD_BVH) || defined(ABLATION_NO_LUT)
+    CUDA_CHECK(cudaDeviceSetLimit(cudaLimitStackSize, 8192));
+#else
     CUDA_CHECK(cudaDeviceSetLimit(cudaLimitStackSize, 2048));
+#endif
 }
 
 GpuRenderSession *gpuCreateSession(VirtualScreen *vs, Object **objects, LightSource **sources,
                                    Camera *camera, int maxDepth, uint32_t seed) {
+#if defined(ABLATION_OLD_BVH) || defined(ABLATION_NO_LUT)
+    CUDA_CHECK(cudaDeviceSetLimit(cudaLimitStackSize, 8192));
+#else
     CUDA_CHECK(cudaDeviceSetLimit(cudaLimitStackSize, 2048));
+#endif
     GpuRenderSession *sess = new GpuRenderSession{};
     sess->vs = vs;
     sess->width = getScreenWidth(vs);

@@ -3,20 +3,31 @@
 #include "base.h"
 #include "object.h"
 #include "shapes.h"
+#include "textures.h"
 #include <stdbool.h>
 
 typedef struct {
     Shape *shape;
-    // spectrum given as a function; NULL means the blackbody spectrum below is used
+    // spectrum given as a function; NULL means customSpectrum or blackbody is used
     LightIntensity (*intensity)(Real wavelength);
-    // blackbody spectrum: scale * B(wavelength, T) / B(555 nm, T), used when intensity is NULL
+    // blackbody spectrum: scale * B(wavelength, T) / B(555 nm, T)
     Real blackbodyT, blackbodyNorm, blackbodyScale;
+    // custom spectrum (v2): customScale * evaluateSpectrum(&customSpectrum, wavelength)
+    bool hasCustomSpectrum;
+    Spectrum customSpectrum;
+    Real customScale;
 } LightSource;
 
 LightSource newLightSource(Shape *shape, LightIntensity (*intensity)(Real));
 
 // light with a blackbody spectrum normalized to `scale` at 555 nm
 LightSource newBlackbodyLightSource(Shape *shape, Real T, Real scale);
+
+// light with a custom spectrum multiplied by `scale`; takes ownership of spectrum buffers
+LightSource newSpectrumLightSource(Shape *shape, Spectrum spectrum, Real scale);
+
+// release any heap memory owned by a LightSource (does not free `shape` or `source` itself)
+void destroyLightSource(LightSource *source);
 
 // spectral intensity of the light at the given wavelength (nm)
 LightIntensity getLightIntensity(const LightSource *source, Real wavelength);

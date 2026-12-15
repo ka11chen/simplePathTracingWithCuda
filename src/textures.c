@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /*
  * @author: seaofvoices
@@ -18,13 +19,15 @@
  * 1st bit: metallic
  * 2nd bit: transparent
  * 3rd bit: opaque
+ * 4th bit: custom data-driven material
  */
 typedef enum {
     DIELETRIC = 0x0U,
     METALLIC = 0x1U,
     FULLY_TRANSPARENT = 0x2U,
     OPAQUE = 0x4U,
-    HALF_TRANSPARENT = 0x6U
+    HALF_TRANSPARENT = 0x6U,
+    CUSTOM_DATA = 0x8U
 } TextureAttributes;
 
 typedef struct Texture {
@@ -465,8 +468,162 @@ Texture *newAerogel() {
                                        sampleRayleighScatteringNextDirection);
 }
 
+// ---------- custom data-driven materials ----------
+
+Spectrum makeConstantSpectrum(Real value) {
+    return (Spectrum){SPECTRUM_CONSTANT, value, 0, NULL, NULL};
+}
+
+Spectrum makeRayleighSpectrum(Real sigma550) {
+    return (Spectrum){SPECTRUM_RAYLEIGH, sigma550, 0, NULL, NULL};
+}
+
+Spectrum makeTableSpectrum(const Real *wavelengths, const Real *values, int count) {
+    Spectrum s = {SPECTRUM_TABLE, 0, count, NULL, NULL};
+    s.wavelengths = malloc((size_t)count * sizeof(*s.wavelengths));
+    s.values = malloc((size_t)count * sizeof(*s.values));
+    if (s.wavelengths == NULL || s.values == NULL) mallocFailed();
+    memcpy(s.wavelengths, wavelengths, (size_t)count * sizeof(*s.wavelengths));
+    memcpy(s.values, values, (size_t)count * sizeof(*s.values));
+    return s;
+}
+
+// Smits (1999) 10-bin reflectance basis (380..720 nm), clamped to [0, 1] for energy conservation
+Spectrum makeRgbSpectrum(Real r, Real g, Real b) {
+    if (r == g && g == b) return makeConstantSpectrum(r);
+
+    static const Real lambdas[10] = {
+        380.0,     417.7778, 455.5556, 493.3333, 531.1111,
+        568.8889,  606.6667, 644.4444, 682.2222, 720.0
+    };
+    static const Real white[10]   = {1.0000, 1.0000, 1.0000, 1.0000, 1.0000,
+                                     1.0000, 1.0000, 1.0000, 1.0000, 1.0000};
+    static const Real cyan[10]    = {0.9710, 0.9426, 1.0000, 1.0000, 1.0000,
+                                     1.0000, 0.1564, 0.0000, 0.0000, 0.0000};
+    static const Real magenta[10] = {1.0000, 1.0000, 0.9685, 0.2229, 0.0000,
+                                     0.0458, 0.8369, 1.0000, 1.0000, 0.9959};
+    static const Real yellow[10]  = {0.0001, 0.0000, 0.1088, 0.6651, 1.0000,
+                                     1.0000, 0.9996, 0.9586, 0.9685, 0.9840};
+    static const Real redB[10]    = {0.1012, 0.0515, 0.0000, 0.0000, 0.0000,
+                                     0.0000, 0.8325, 1.0000, 1.0000, 1.0000};
+    static const Real greenB[10]  = {0.0000, 0.0000, 0.0273, 0.7937, 1.0000,
+                                     0.9418, 0.1719, 0.0000, 0.0000, 0.0025};
+    static const Real blueB[10]   = {1.0000, 1.0000, 0.8916, 0.3323, 0.0000,
+                                     0.0000, 0.0003, 0.0369, 0.0483, 0.0496};
+
+    Real out[10];
+    for (int i = 0; i < 10; i++) {
+        Real v;
+        if (r <= g && r <= b) {
+            v = r * white[i];
+            if (g <= b)
+                v += (g - r) * cyan[i] + (b - g) * blueB[i];
+            else
+                v += (b - r) * cyan[i] + (g - b) * greenB[i];
+        }
+        else if (g <= r && g <= b) {
+            v = g * white[i];
+            if (r <= b)
+                v += (r - g) * magenta[i] + (b - r) * blueB[i];
+            else
+                v += (b - g) * magenta[i] + (r - b) * redB[i];
+        }
+        else {
+            v = b * white[i];
+            if (r <= g)
+                v += (r - b) * yellow[i] + (g - r) * greenB[i];
+            else
+                v += (g - b) * yellow[i] + (r - g) * redB[i];
+        }
+        if (v < 0) v = 0;
+        if (v > 1) v = 1;
+        out[i] = v;
+    }
+    return makeTableSpectrum(lambdas, out, 10);
+}
+
+void freeSpectrum(Spectrum *spectrum) {
+    free(spectrum->wavelengths);
+    free(spectrum->values);
+    spectrum->wavelengths = NULL;
+    spectrum->values = NULL;
+    spectrum->count = 0;
+}
+
+Real evaluateSpectrum(const Spectrum *spectrum, Real lambda) {
+    if (spectrum->kind == SPECTRUM_CONSTANT) return spectrum->value;
+    if (spectrum->kind == SPECTRUM_RAYLEIGH) {
+        Real r = 550.0 / lambda;
+        Real r2 = r * r;
+        return spectrum->value * r2 * r2;
+    }
+    if (lambda <= spectrum->wavelengths[0]) return spectrum->values[0];
+    if (lambda >= spectrum->wavelengths[spectrum->count - 1])
+        return spectrum->values[spectrum->count - 1];
+    int lo = 0, hi = spectrum->count - 1;
+    while (lo + 1 < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (spectrum->wavelengths[mid] <= lambda)
+            lo = mid;
+        else
+            hi = mid;
+    }
+    return lerpInterval(spectrum->wavelengths[lo], spectrum->wavelengths[hi], lambda,
+                        spectrum->values[lo], spectrum->values[hi]);
+}
+
+typedef struct {
+    Spectrum n;
+    Spectrum k;
+    Spectrum color;
+    Spectrum sigmaS;
+    PhaseKind phase;
+    Real g;
+} CustomTextureData;
+
+static Complex getCustomRefractiveIndex(Texture *self, Real lambda) {
+    const CustomTextureData *d = (const CustomTextureData *)self->data;
+    return (Complex){evaluateSpectrum(&d->n, lambda), evaluateSpectrum(&d->k, lambda)};
+}
+
+static Texture *newCustomTexture(TextureAttributes tags, CustomTextureData data) {
+    Texture *tex = malloc(sizeof(*tex));
+    if (tex == NULL) mallocFailed();
+    CustomTextureData *heapData = malloc(sizeof(*heapData));
+    if (heapData == NULL) mallocFailed();
+    *heapData = data;
+    *tex = (Texture){getCustomRefractiveIndex, tags | CUSTOM_DATA, heapData};
+    return tex;
+}
+
+Texture *newCustomOpaque(Spectrum n, Spectrum k, Spectrum color) {
+    CustomTextureData data = {n, k, color, makeConstantSpectrum(0), PHASE_HENYEY_GREENSTEIN, 0};
+    return newCustomTexture(DIELETRIC | OPAQUE, data);
+}
+
+Texture *newCustomTransparent(Spectrum n, Spectrum k) {
+    CustomTextureData data = {n, k, makeConstantSpectrum(0), makeConstantSpectrum(0),
+                              PHASE_HENYEY_GREENSTEIN, 0};
+    return newCustomTexture(DIELETRIC | FULLY_TRANSPARENT, data);
+}
+
+Texture *newCustomMetal(Spectrum n, Spectrum k) {
+    CustomTextureData data = {n, k, makeConstantSpectrum(0), makeConstantSpectrum(0),
+                              PHASE_HENYEY_GREENSTEIN, 0};
+    return newCustomTexture(METALLIC | OPAQUE, data);
+}
+
+Texture *newCustomScattering(Spectrum n, Spectrum k, Spectrum sigmaS, PhaseKind phase, Real g) {
+    CustomTextureData data = {n, k, makeConstantSpectrum(0), sigmaS, phase, g};
+    return newCustomTexture(DIELETRIC | HALF_TRANSPARENT, data);
+}
+
 // Wrappers
 static inline Real getTextureBaseColor(Texture *texture, Real lambda) {
+    if (texture->tags & CUSTOM_DATA) {
+        const CustomTextureData *d = (const CustomTextureData *)texture->data;
+        return evaluateSpectrum(&d->color, lambda);
+    }
     Real (*baseColor)(Real) = texture->data;
     return baseColor(lambda);
 }
@@ -480,6 +637,10 @@ Real getInterfaceOutsideBaseColor(Interface *interface, Real lambda) {
 }
 
 static inline Real getTextureSigmaS(Texture *texture, Real lambda) {
+    if (texture->tags & CUSTOM_DATA) {
+        const CustomTextureData *d = (const CustomTextureData *)texture->data;
+        return evaluateSpectrum(&d->sigmaS, lambda);
+    }
     HalfTransparentTextureData *data = texture->data;
     return data->sigmaS(lambda);
 }
@@ -494,6 +655,13 @@ Real getInterfaceOutsideSigmaS(Interface *interface, Real lambda) {
 
 static inline Vector sampleTextureNextDirection(Texture *texture, Vector currentDirection,
                                                 MT19937 *mt) {
+    if (texture->tags & CUSTOM_DATA) {
+        const CustomTextureData *d = (const CustomTextureData *)texture->data;
+        if (d->phase == PHASE_RAYLEIGH) {
+            return sampleRayleighScatteringNextDirection(currentDirection, mt);
+        }
+        return sampleHenyeyGreenstein(currentDirection, mt, d->g);
+    }
     HalfTransparentTextureData *data = texture->data;
     return data->sampleNextDirection(currentDirection, mt);
 }
@@ -566,7 +734,15 @@ bool isInterfaceOutsideHalfTransparent(Interface *interface) {
 Real getInterfaceRoughness(Interface *interface) { return interface->roughness; }
 
 void destroyTexture(Texture *tex) {
-    if (isTextureFullyTransparent(tex) || isTextureHalfTransparent(tex)) {
+    if (tex->tags & CUSTOM_DATA) {
+        CustomTextureData *d = (CustomTextureData *)tex->data;
+        freeSpectrum(&d->n);
+        freeSpectrum(&d->k);
+        freeSpectrum(&d->color);
+        freeSpectrum(&d->sigmaS);
+        free(d);
+    }
+    else if (isTextureFullyTransparent(tex) || isTextureHalfTransparent(tex)) {
         // for opaque materials, data is a function
         // they shall not be freed
         free(tex->data);

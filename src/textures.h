@@ -73,6 +73,39 @@ Texture *newMarble();
 Texture *newPinkMarble();
 Texture *newAerogel();
 
+// spectral data and custom materials (for scene format v2 and programmatic use)
+typedef enum {
+    SPECTRUM_CONSTANT = 0,
+    SPECTRUM_TABLE,
+    SPECTRUM_RAYLEIGH
+} SpectrumKind;
+
+typedef struct {
+    SpectrumKind kind;
+    Real value;        // constant value, or sigma550 for SPECTRUM_RAYLEIGH
+    int count;         // number of points for SPECTRUM_TABLE (>= 2)
+    Real *wavelengths; // strictly ascending wavelengths in nm (owned)
+    Real *values;      // corresponding values (owned)
+} Spectrum;
+
+typedef enum {
+    PHASE_HENYEY_GREENSTEIN = 0,
+    PHASE_RAYLEIGH
+} PhaseKind;
+
+Spectrum makeConstantSpectrum(Real value);
+Spectrum makeRayleighSpectrum(Real sigma550);
+Spectrum makeTableSpectrum(const Real *wavelengths, const Real *values, int count);
+Spectrum makeRgbSpectrum(Real r, Real g, Real b);
+void freeSpectrum(Spectrum *spectrum);
+Real evaluateSpectrum(const Spectrum *spectrum, Real lambda);
+
+// These constructors take ownership of the passed Spectrum buffers; destroyTexture frees them.
+Texture *newCustomOpaque(Spectrum n, Spectrum k, Spectrum color);
+Texture *newCustomTransparent(Spectrum n, Spectrum k);
+Texture *newCustomMetal(Spectrum n, Spectrum k);
+Texture *newCustomScattering(Spectrum n, Spectrum k, Spectrum sigmaS, PhaseKind phase, Real g);
+
 // base H-G sample
 Vector sampleHenyeyGreenstein(Vector input, MT19937 *mt, Real g);
 

@@ -153,6 +153,298 @@ static Point *parsePoints(const Context *ctx, const char *directive, char **args
 
 // ---------- materials ----------
 
+typedef enum {
+    SPEC_ALLOW_RGB = 1 << 0,
+    SPEC_ALLOW_RAYLEIGH = 1 << 1
+} SpectrumParseFlags;
+
+static char *trimWhitespace(char *s) {
+    while (*s != '\0' && isspace((unsigned char)*s)) s++;
+    size_t len = strlen(s);
+    while (len > 0 && isspace((unsigned char)s[len - 1])) s[--len] = '\0';
+    return s;
+}
+
+static void checkSpectrumValue(const Context *ctx, Real v, const char *what, Real minVal,
+                               bool strictMin, Real maxVal) {
+    bool belowMin = strictMin ? (v <= minVal) : (v < minVal);
+    if (belowMin || v > maxVal) {
+        if (isfinite(maxVal))
+            fail(ctx, "%s must be between %g and %g, got %g", what, (double)minVal, (double)maxVal,
+                 (double)v);
+        if (strictMin) fail(ctx, "%s must be greater than %g, got %g", what, (double)minVal, (double)v);
+        fail(ctx, "%s must not be negative, got %g", what, (double)v);
+    }
+}
+
+static Spectrum parseSpectrumCsv(const Context *ctx, const char *csvPath, const char *what,
+                                 Real minVal, bool strictMin, Real maxVal) {
+    FILE *f = fopen(csvPath, "r");
+    if (f == NULL)
+        fail(ctx, "%s: cannot open '%s' (paths are relative to the project root)", what, csvPath);
+
+    Real *wavelengths = newDynamicArray(0, Real);
+    Real *values = newDynamicArray(0, Real);
+    bool sawFirstLine = false;
+    bool hasDeclaredCount = false;
+    int declaredCount = 0;
+
+    char *buffer = NULL;
+    size_t bufferSize = 0;
+    int csvLine = 0;
+
+    while (getline(&buffer, &bufferSize, f) != -1) {
+        csvLine++;
+        char *comment = strchr(buffer, '#');
+        if (comment != NULL) *comment = '\0';
+        char *line = trimWhitespace(buffer);
+        if (*line == '\0') continue;
+
+        char *comma = strchr(line, ',');
+        if (!sawFirstLine) {
+            sawFirstLine = true;
+            if (comma == NULL) {
+                char *end;
+                long n = strtol(line, &end, 10);
+                if (end == line || *end != '\0' || n < 2 || n > 1000000)
+                    fail(ctx, "%s: %s:%d: invalid row count '%s'", what, csvPath, csvLine, line);
+                hasDeclaredCount = true;
+                declaredCount = (int)n;
+                continue;
+            }
+        }
+
+        if (comma == NULL || strchr(comma + 1, ',') != NULL)
+            fail(ctx, "%s: %s:%d: expected 'wavelength,value', got '%s'", what, csvPath, csvLine,
+                 line);
+
+        *comma = '\0';
+        char *lamStr = trimWhitespace(line);
+        char *valStr = trimWhitespace(comma + 1);
+
+        char *end;
+        Real lam = strtod(lamStr, &end);
+        if (end == lamStr || *end != '\0' || !isfinite(lam) || lam <= 0)
+            fail(ctx, "%s: %s:%d: invalid wavelength '%s'", what, csvPath, csvLine, lamStr);
+
+        Real val = strtod(valStr, &end);
+        if (end == valStr || *end != '\0' || !isfinite(val))
+            fail(ctx, "%s: %s:%d: invalid value '%s'", what, csvPath, csvLine, valStr);
+
+        int count = getSize(wavelengths);
+        if (count > 0 && lam <= wavelengths[count - 1])
+            fail(ctx, "%s: %s:%d: wavelengths must be strictly increasing", what, csvPath, csvLine);
+
+        checkSpectrumValue(ctx, val, what, minVal, strictMin, maxVal);
+        pushBack(&wavelengths, lam, Real);
+        pushBack(&values, val, Real);
+    }
+
+    free(buffer);
+    fclose(f);
+
+    int count = getSize(wavelengths);
+    if (hasDeclaredCount && count != declaredCount)
+        fail(ctx, "%s: %s: header declares %d rows, got %d", what, csvPath, declaredCount, count);
+    if (count < 2)
+        fail(ctx, "%s: %s: needs at least 2 wavelength-value pairs, got %d", what, csvPath, count);
+
+    // Match src/static/*.csv (refractiveindex.info) convention: wavelengths < 20 are in micrometers
+    if (wavelengths[count - 1] < 20.0) {
+        for (int i = 0; i < count; i++) wavelengths[i] *= 1000.0;
+    }
+
+    Spectrum s = makeTableSpectrum(wavelengths, values, count);
+    freeDynamicArray(wavelengths);
+    freeDynamicArray(values);
+    return s;
+}
+
+static Spectrum parseSpectrumInline(const Context *ctx, const char *token, const char *what,
+                                    Real minVal, bool strictMin, Real maxVal) {
+    Real *wavelengths = newDynamicArray(0, Real);
+    Real *values = newDynamicArray(0, Real);
+
+    const char *p = token;
+    for (;;) {
+        const char *comma = strchr(p, ',');
+        size_t len = comma ? (size_t)(comma - p) : strlen(p);
+        if (len == 0)
+            fail(ctx, "%s: empty entry in spectrum '%s'", what, token);
+        if (len >= 128)
+            fail(ctx, "%s: entry too long in spectrum '%s'", what, token);
+
+        char entry[128];
+        memcpy(entry, p, len);
+        entry[len] = '\0';
+
+        char *colon = strchr(entry, ':');
+        if (colon == NULL || strchr(colon + 1, ':') != NULL || colon == entry || colon[1] == '\0')
+            fail(ctx, "%s: expected '<lambda>:<value>', got '%s'", what, entry);
+
+        *colon = '\0';
+        Real lam = parseReal(ctx, entry, "wavelength");
+        if (lam <= 0) fail(ctx, "%s: wavelength must be positive, got %g", what, (double)lam);
+        Real val = parseReal(ctx, colon + 1, what);
+
+        int count = getSize(wavelengths);
+        if (count > 0 && lam <= wavelengths[count - 1])
+            fail(ctx, "%s: wavelengths must be strictly increasing (got %g after %g)", what,
+                 (double)lam, (double)wavelengths[count - 1]);
+
+        checkSpectrumValue(ctx, val, what, minVal, strictMin, maxVal);
+        pushBack(&wavelengths, lam, Real);
+        pushBack(&values, val, Real);
+
+        if (comma == NULL) break;
+        p = comma + 1;
+    }
+
+    int count = getSize(wavelengths);
+    if (count < 2)
+        fail(ctx, "%s: piecewise-linear spectrum needs at least 2 points (use a single number for a constant)",
+             what);
+
+    Spectrum s = makeTableSpectrum(wavelengths, values, count);
+    freeDynamicArray(wavelengths);
+    freeDynamicArray(values);
+    return s;
+}
+
+static Spectrum parseRgbValue(const Context *ctx, const char *rgbStr, const char *what) {
+    Real c[3];
+    const char *p = rgbStr;
+    for (int i = 0; i < 3; i++) {
+        const char *comma = strchr(p, ',');
+        if ((i < 2 && comma == NULL) || (i == 2 && comma != NULL))
+            fail(ctx, "%s: expected 'rgb:<r>,<g>,<b>', got 'rgb:%s'", what, rgbStr);
+        size_t len = comma ? (size_t)(comma - p) : strlen(p);
+        if (len == 0 || len >= 64)
+            fail(ctx, "%s: expected 'rgb:<r>,<g>,<b>', got 'rgb:%s'", what, rgbStr);
+        char part[64];
+        memcpy(part, p, len);
+        part[len] = '\0';
+        c[i] = parseReal(ctx, part, what);
+        if (c[i] < 0 || c[i] > 1)
+            fail(ctx, "%s: rgb components must be between 0 and 1, got %g", what, (double)c[i]);
+        if (comma != NULL) p = comma + 1;
+    }
+    return makeRgbSpectrum(c[0], c[1], c[2]);
+}
+
+static Spectrum parseSpectrum(const Context *ctx, const char *token, const char *what, int flags,
+                              Real minVal, bool strictMin, Real maxVal) {
+    if (!strncmp(token, "file:", 5)) {
+        if (token[5] == '\0') fail(ctx, "%s: missing file path after 'file:'", what);
+        return parseSpectrumCsv(ctx, token + 5, what, minVal, strictMin, maxVal);
+    }
+    if (!strncmp(token, "rgb:", 4)) {
+        if (!(flags & SPEC_ALLOW_RGB))
+            fail(ctx, "%s: 'rgb:' is only allowed for 'color' or light 'spectrum'", what);
+        return parseRgbValue(ctx, token + 4, what);
+    }
+    if (!strncmp(token, "rayleigh:", 9)) {
+        if (!(flags & SPEC_ALLOW_RAYLEIGH))
+            fail(ctx, "%s: 'rayleigh:' is only allowed for 'sigma_s'", what);
+        Real sigma550 = parseReal(ctx, token + 9, what);
+        checkSpectrumValue(ctx, sigma550, what, minVal, strictMin, maxVal);
+        return makeRayleighSpectrum(sigma550);
+    }
+    if (strchr(token, ':') != NULL) {
+        if (isalpha((unsigned char)token[0]))
+            fail(ctx, "%s: unknown spectrum syntax '%s'", what, token);
+        return parseSpectrumInline(ctx, token, what, minVal, strictMin, maxVal);
+    }
+    Real v = parseReal(ctx, token, what);
+    checkSpectrumValue(ctx, v, what, minVal, strictMin, maxVal);
+    return makeConstantSpectrum(v);
+}
+
+static void parsePhase(const Context *ctx, const char *token, PhaseKind *phase, Real *g) {
+    if (token == NULL || !strcmp(token, "isotropic")) {
+        *phase = PHASE_HENYEY_GREENSTEIN;
+        *g = 0;
+        return;
+    }
+    if (!strcmp(token, "rayleigh")) {
+        *phase = PHASE_RAYLEIGH;
+        *g = 0;
+        return;
+    }
+    if (!strncmp(token, "hg:", 3)) {
+        *phase = PHASE_HENYEY_GREENSTEIN;
+        *g = parseReal(ctx, token + 3, "phase");
+        if (*g <= -1.0 || *g >= 1.0)
+            fail(ctx, "phase: Henyey-Greenstein g must satisfy -1 < g < 1, got %g", (double)*g);
+        return;
+    }
+    fail(ctx, "unknown phase function '%s' (valid: isotropic, rayleigh, hg:<g>)", token);
+}
+
+static bool isCustomMaterialType(const char *type) {
+    return !strcmp(type, "opaque") || !strcmp(type, "transparent") || !strcmp(type, "metal") ||
+           !strcmp(type, "scattering");
+}
+
+static Texture *makeCustomMaterial(const Context *ctx, const char *type, Option *options) {
+    if (!strcmp(type, "opaque")) {
+        static const char *const valid[] = {"color", "n", "k", NULL};
+        checkOptions(ctx, "material opaque", options, valid);
+        const char *colorOpt = getOption(options, "color");
+        if (colorOpt == NULL)
+            fail(ctx, "custom 'opaque' material needs color=<spectrum>");
+        const char *nOpt = getOption(options, "n");
+        const char *kOpt = getOption(options, "k");
+        Spectrum color = parseSpectrum(ctx, colorOpt, "color", SPEC_ALLOW_RGB, 0, false, 1);
+        Spectrum n = nOpt ? parseSpectrum(ctx, nOpt, "n", 0, 0, true, INFINITY)
+                          : makeConstantSpectrum(1.5);
+        Spectrum k = kOpt ? parseSpectrum(ctx, kOpt, "k", 0, 0, false, INFINITY)
+                          : makeConstantSpectrum(0);
+        return newCustomOpaque(n, k, color);
+    }
+    if (!strcmp(type, "transparent")) {
+        static const char *const valid[] = {"n", "k", NULL};
+        checkOptions(ctx, "material transparent", options, valid);
+        const char *nOpt = getOption(options, "n");
+        if (nOpt == NULL)
+            fail(ctx, "custom 'transparent' material needs n=<spectrum>");
+        const char *kOpt = getOption(options, "k");
+        Spectrum n = parseSpectrum(ctx, nOpt, "n", 0, 0, true, INFINITY);
+        Spectrum k = kOpt ? parseSpectrum(ctx, kOpt, "k", 0, 0, false, INFINITY)
+                          : makeConstantSpectrum(0);
+        return newCustomTransparent(n, k);
+    }
+    if (!strcmp(type, "metal")) {
+        static const char *const valid[] = {"n", "k", NULL};
+        checkOptions(ctx, "material metal", options, valid);
+        const char *nOpt = getOption(options, "n");
+        const char *kOpt = getOption(options, "k");
+        if (nOpt == NULL || kOpt == NULL)
+            fail(ctx, "custom 'metal' material needs n=<spectrum> and k=<spectrum>");
+        Spectrum n = parseSpectrum(ctx, nOpt, "n", 0, 0, true, INFINITY);
+        Spectrum k = parseSpectrum(ctx, kOpt, "k", 0, 0, false, INFINITY);
+        return newCustomMetal(n, k);
+    }
+    // scattering
+    static const char *const valid[] = {"n", "k", "sigma_s", "phase", NULL};
+    checkOptions(ctx, "material scattering", options, valid);
+    const char *nOpt = getOption(options, "n");
+    const char *sigmaSOpt = getOption(options, "sigma_s");
+    if (nOpt == NULL || sigmaSOpt == NULL)
+        fail(ctx, "custom 'scattering' material needs n=<spectrum> and sigma_s=<spectrum>");
+    const char *kOpt = getOption(options, "k");
+    const char *phaseOpt = getOption(options, "phase");
+    Spectrum n = parseSpectrum(ctx, nOpt, "n", 0, 0, true, INFINITY);
+    Spectrum k = kOpt ? parseSpectrum(ctx, kOpt, "k", 0, 0, false, INFINITY)
+                      : makeConstantSpectrum(0);
+    Spectrum sigmaS =
+        parseSpectrum(ctx, sigmaSOpt, "sigma_s", SPEC_ALLOW_RAYLEIGH, 0, false, INFINITY);
+    PhaseKind phase = PHASE_HENYEY_GREENSTEIN;
+    Real g = 0;
+    parsePhase(ctx, phaseOpt, &phase, &g);
+    return newCustomScattering(n, k, sigmaS, phase, g);
+}
+
 typedef struct {
     const char *name;
     Texture *(*make)(void);
@@ -166,8 +458,8 @@ static const MaterialPreset presets[] = {
     {"aerogel", newAerogel},
 };
 
-static Texture *makeMaterial(const Context *ctx, const char *preset, const char *concentration,
-                             bool *isSapphire) {
+static Texture *makeMaterial(const Context *ctx, int version, const char *preset,
+                             const char *concentration, bool *isSapphire) {
     *isSapphire = !strcmp(preset, "sapphire");
     if (*isSapphire) {
         if (concentration == NULL)
@@ -179,6 +471,12 @@ static Texture *makeMaterial(const Context *ctx, const char *preset, const char 
     if (concentration != NULL) fail(ctx, "only 'sapphire' takes concentration=");
     for (size_t i = 0; i < sizeof(presets) / sizeof(presets[0]); i++)
         if (!strcmp(preset, presets[i].name)) return presets[i].make();
+    if (version >= 2)
+        fail(ctx,
+             "unknown material '%s' (valid presets: air, glass, diamond, sapphire, whitePlastic, "
+             "gold, silver, copper, iron, marble, pinkMarble, aerogel; custom types: opaque, "
+             "transparent, metal, scattering)",
+             preset);
     fail(ctx,
          "unknown material '%s' (valid: air, glass, diamond, sapphire, whitePlastic, gold, "
          "silver, copper, iron, marble, pinkMarble, aerogel)",
@@ -190,6 +488,7 @@ static Texture *makeMaterial(const Context *ctx, const char *preset, const char 
 
 typedef struct {
     Scene *scene;
+    int version;
     NamedItem *materials;
     NamedItem *interfaces;
     bool haveResolution, haveCamera;
@@ -235,15 +534,23 @@ static void handleLine(const Context *ctx, Loader *L, char **args, int n, Option
         L->haveCamera = true;
     }
     else if (!strcmp(d, "material")) {
-        static const char *const valid[] = {"concentration", NULL};
-        checkOptions(ctx, d, options, valid);
-        expectArgs(ctx, d, argc, 2, "material <name> <preset> [concentration=<c>]");
+        expectArgs(ctx, d, argc, 2,
+                   "material <name> <preset|opaque|transparent|metal|scattering> [options...]");
         checkName(ctx, args[1]);
         if (findNamed(L->materials, args[1])) fail(ctx, "material '%s' defined twice", args[1]);
         NamedItem item = {{0}, NULL, false};
         strcpy(item.name, args[1]);
-        item.item = makeMaterial(ctx, args[2], getOption(options, "concentration"),
-                                 &item.isSapphire);
+        if (isCustomMaterialType(args[2])) {
+            if (L->version < 2)
+                fail(ctx, "custom material type '%s' requires 'pathtracer-scene 2'", args[2]);
+            item.item = makeCustomMaterial(ctx, args[2], options);
+        }
+        else {
+            static const char *const valid[] = {"concentration", NULL};
+            checkOptions(ctx, d, options, valid);
+            item.item = makeMaterial(ctx, L->version, args[2], getOption(options, "concentration"),
+                                     &item.isSapphire);
+        }
         pushBack(&L->materials, item, NamedItem);
         pushBack(&L->scene->textures, (Texture *)item.item, Texture *);
     }
@@ -326,26 +633,44 @@ static void handleLine(const Context *ctx, Loader *L, char **args, int n, Option
         destroyFrame(frame); // the group keeps its own copy of the vertexes
     }
     else if (!strcmp(d, "light")) {
-        static const char *const valid[] = {"blackbody", "scale", NULL};
+        static const char *const valid[] = {"blackbody", "spectrum", "scale", NULL};
         checkOptions(ctx, d, options, valid);
-        expectArgs(ctx, d, argc, 4, "light <cx> <cy> <cz> <radius> blackbody=<T> [scale=<k>]");
+        expectArgs(ctx, d, argc, 4,
+                   "light <cx> <cy> <cz> <radius> <blackbody=<T>|spectrum=<spectrum>> [scale=<k>]");
         Point c = {parseReal(ctx, args[1], "cx"), parseReal(ctx, args[2], "cy"),
                    parseReal(ctx, args[3], "cz")};
         Real radius = parseReal(ctx, args[4], "radius");
         if (radius <= 0) fail(ctx, "radius must be positive");
         const char *T = getOption(options, "blackbody");
-        if (T == NULL) fail(ctx, "'light' needs blackbody=<temperature in K>");
-        Real temperature = parseReal(ctx, T, "blackbody");
-        if (temperature <= 0) fail(ctx, "blackbody temperature must be positive");
+        const char *spec = getOption(options, "spectrum");
+        if (spec != NULL && L->version < 2)
+            fail(ctx, "custom light 'spectrum=' requires 'pathtracer-scene 2'");
+        if (T != NULL && spec != NULL)
+            fail(ctx, "'light' takes either blackbody= or spectrum=, not both");
+        if (T == NULL && spec == NULL) {
+            if (L->version >= 2)
+                fail(ctx, "'light' needs blackbody=<temperature in K> or spectrum=<spectrum>");
+            fail(ctx, "'light' needs blackbody=<temperature in K>");
+        }
         const char *k = getOption(options, "scale");
         Real lightScale = k ? parseReal(ctx, k, "scale") : 1;
         if (lightScale <= 0) fail(ctx, "scale must be positive");
 
-        Shape *sphere = newSphere(c, radius);
-        pushBack(&L->scene->shapes, sphere, Shape *);
         LightSource *light = malloc(sizeof(*light));
         if (light == NULL) fail(ctx, "out of memory");
-        *light = newBlackbodyLightSource(sphere, temperature, lightScale);
+        if (T != NULL) {
+            Real temperature = parseReal(ctx, T, "blackbody");
+            if (temperature <= 0) fail(ctx, "blackbody temperature must be positive");
+            Shape *sphere = newSphere(c, radius);
+            pushBack(&L->scene->shapes, sphere, Shape *);
+            *light = newBlackbodyLightSource(sphere, temperature, lightScale);
+        }
+        else {
+            Spectrum s = parseSpectrum(ctx, spec, "spectrum", SPEC_ALLOW_RGB, 0, false, INFINITY);
+            Shape *sphere = newSphere(c, radius);
+            pushBack(&L->scene->shapes, sphere, Shape *);
+            *light = newSpectrumLightSource(sphere, s, lightScale);
+        }
         pushBack(&L->scene->sources, light, LightSource *);
     }
     else {
@@ -409,9 +734,14 @@ Scene *loadScene(const char *path, int overrideWidth, int overrideHeight) {
         if (!sawHeader) {
             if (strcmp(args[0], "pathtracer-scene") != 0 || getSize(args) != 2 ||
                 getSize(options) != 0)
-                fail(&ctx, "the first line must be 'pathtracer-scene 1'");
-            if (strcmp(args[1], "1") != 0)
-                fail(&ctx, "unsupported scene format version '%s' (this program reads version 1)",
+                fail(&ctx, "the first line must be 'pathtracer-scene 1' or 'pathtracer-scene 2'");
+            if (!strcmp(args[1], "1"))
+                L.version = 1;
+            else if (!strcmp(args[1], "2"))
+                L.version = 2;
+            else
+                fail(&ctx,
+                     "unsupported scene format version '%s' (this program reads versions 1 and 2)",
                      args[1]);
             sawHeader = true;
             continue;
@@ -425,7 +755,8 @@ Scene *loadScene(const char *path, int overrideWidth, int overrideHeight) {
     freeDynamicArray(options);
 
     ctx.line = 0; // the checks below are about the whole file
-    if (!sawHeader) fail(&ctx, "empty scene file (the first line must be 'pathtracer-scene 1')");
+    if (!sawHeader)
+        fail(&ctx, "empty scene file (the first line must be 'pathtracer-scene 1' or 'pathtracer-scene 2')");
     if (!L.haveResolution) fail(&ctx, "missing 'resolution'");
     if (!L.haveCamera) fail(&ctx, "missing 'camera'");
     if (getSize(scene->sources) == 0) fail(&ctx, "the scene needs at least one 'light'");
@@ -453,7 +784,10 @@ Scene *loadScene(const char *path, int overrideWidth, int overrideHeight) {
 
 void destroyScene(Scene *scene) {
     for (int i = 0; i < getSize(scene->objects); i++) destroyObject(scene->objects[i]);
-    for (int i = 0; i < getSize(scene->sources); i++) free(scene->sources[i]);
+    for (int i = 0; i < getSize(scene->sources); i++) {
+        destroyLightSource(scene->sources[i]);
+        free(scene->sources[i]);
+    }
     for (int i = 0; i < getSize(scene->shapes); i++) destroyShape(scene->shapes[i]);
     for (int i = 0; i < getSize(scene->interfaces); i++) destroyInterface(scene->interfaces[i]);
     for (int i = 0; i < getSize(scene->textures); i++) destroyTexture(scene->textures[i]);

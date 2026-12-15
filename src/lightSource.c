@@ -11,15 +11,30 @@
  */
 
 LightSource newLightSource(Shape *shape, LightIntensity (*intensity)(Real)) {
-    return (LightSource){shape, intensity, 0, 0, 0};
+    return (LightSource){shape, intensity, 0, 0, 0, false, {0}, 0};
 }
 
 LightSource newBlackbodyLightSource(Shape *shape, Real T, Real scale) {
-    return (LightSource){shape, NULL, T, getBlackbodyIntensity(555, T), scale};
+    return (LightSource){shape, NULL, T, getBlackbodyIntensity(555, T), scale, false, {0}, 0};
+}
+
+LightSource newSpectrumLightSource(Shape *shape, Spectrum spectrum, Real scale) {
+    return (LightSource){shape, NULL, 0, 0, 0, true, spectrum, scale};
+}
+
+void destroyLightSource(LightSource *source) {
+    if (source->hasCustomSpectrum) {
+        freeSpectrum(&source->customSpectrum);
+        source->hasCustomSpectrum = false;
+    }
 }
 
 LightIntensity getLightIntensity(const LightSource *source, Real wavelength) {
     if (source->intensity != NULL) return source->intensity(wavelength);
+    if (source->hasCustomSpectrum) {
+        LightIntensity I = evaluateSpectrum(&source->customSpectrum, wavelength);
+        return source->customScale == 1 ? I : I * source->customScale;
+    }
     LightIntensity I = getBlackbodyIntensity(wavelength, source->blackbodyT) / source->blackbodyNorm;
     // skip the multiplication for the common scale = 1 so the result matches the original
     // hand-written spectra (e.g. tungstenLampBase) exactly

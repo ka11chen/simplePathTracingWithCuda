@@ -1,6 +1,6 @@
 # CUDA GPU Migration Summary
 
-This document summarizes the migration of the path tracer under `src/` to CUDA for NVIDIA H100 (`sm_90`), keeping `example.c` and the public C API in [include/pathTracing.h](include/pathTracing.h) unchanged.
+This document summarizes the migration of the path tracer under `src/` to CUDA for NVIDIA H100 (`sm_90`), keeping `example.c` and the public C API in [include/pathTracing.h](../../include/pathTracing.h) unchanged.
 
 ---
 
